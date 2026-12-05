@@ -19,8 +19,7 @@ import GR3 from "/games/G_APEX_R.webp";
 import GR4 from "/games/G_FORTNITE_R.webp";
 import GR5 from "/games/G_VALORANT_R.webp";
 import GR6 from "/games/G_R6X_R.webp";
-import GR7a from "/games/G_CHESS_BLITZ.svg";
-import GR7b from "/games/G_CHESS_BULLET.svg";
+import GR7 from "/games/G_CHESS_BLITZ.svg";
 import GR_LOL from "/games/G_LOL_R.webp";
 
 type GameSettings = Record<string, string>;
@@ -175,11 +174,8 @@ export const Games = () => {
     {
       id: "chess",
       name: "Chess",
-      platform: "Chess.com | Michalbr13",
-      ranks: [
-        { label: "500+", icon: GR7a },
-        { label: "700+", icon: GR7b },
-      ],
+      platform: "Chess.com | MichalBr13",
+      ranks: [{ label: "732", icon: GR7 }],
       image: G7,
       settings: {},
     },
