@@ -132,7 +132,7 @@ export const projectsData: Project[] = [
     title: "Tracker",
     version: "v1.1.9",
     desc: "Save all your movies, TV shows, and even games. All in one place, organized and quick to access!",
-    tech: ["Application", "Windows", "Rust"],
+    tech: ["Application", "Multi-platform", "Rust - Tauri"],
     image: p6,
     link: "https://github.com/TheMichalBr/tracker/releases/latest",
     linkLabel: "DOWNLOAD",
