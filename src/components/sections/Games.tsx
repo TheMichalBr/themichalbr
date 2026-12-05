@@ -33,6 +33,7 @@ interface Game {
   id: string;
   name: string;
   platform: string;
+  username: string;
   ranks: GameRank[];
   image: string;
   settings: GameSettings;
@@ -91,7 +92,8 @@ export const Games = () => {
     {
       id: "cs2",
       name: "Counter Strike 2",
-      platform: "Steam | MichalBr",
+      platform: "Steam",
+      username: "MichalBr",
       ranks: [
         { label: "2.047", icon: GR1a },
         { label: "22.987", icon: GR1b },
@@ -112,7 +114,8 @@ export const Games = () => {
     {
       id: "overwatch",
       name: "Overwatch",
-      platform: "Battle.net | MichalBr#2144",
+      platform: "Battle.net",
+      username: "MichalBr#2144",
       ranks: [{ label: "Platinum III", icon: GR2 }],
       image: G2,
       settings: {},
@@ -120,7 +123,8 @@ export const Games = () => {
     {
       id: "apex",
       name: "Apex Legends",
-      platform: "EA | TheMichalBr",
+      platform: "EA",
+      username: "TheMichalBr",
       ranks: [{ label: "Platinum IV", icon: GR3 }],
       image: G3,
       settings: {},
@@ -128,7 +132,8 @@ export const Games = () => {
     {
       id: "fortnite",
       name: "Fortnite",
-      platform: "Epic Games | MichalBr",
+      platform: "Epic Games",
+      username: "MichalBr",
       ranks: [{ label: "Unreal", icon: GR4 }],
       image: G4,
       settings: {
@@ -140,7 +145,8 @@ export const Games = () => {
     {
       id: "leagueoflegends",
       name: "League of Legends",
-      platform: "Riot Games | MichalBr#UwU",
+      platform: "Riot Games",
+      username: "MichalBr#UwU",
       ranks: [{ label: "Silver II", icon: GR_LOL }],
       image: G_LOL,
       settings: {},
@@ -148,7 +154,8 @@ export const Games = () => {
     {
       id: "valorant",
       name: "Valorant",
-      platform: "Riot Games | MichalBr#UwU",
+      platform: "Riot Games",
+      username: "MichalBr#UwU",
       ranks: [{ label: "Platinum II", icon: GR5 }],
       image: G5,
       settings: {
@@ -162,7 +169,8 @@ export const Games = () => {
     {
       id: "rainbowsixsiegex",
       name: "Rainbow Six Siege X",
-      platform: "Ubisoft Connect | TheMichalBr",
+      platform: "Ubisoft Connect",
+      username: "TheMichalBr",
       ranks: [{ label: "Emerald IV", icon: GR6 }],
       image: G6,
       settings: {
@@ -174,7 +182,8 @@ export const Games = () => {
     {
       id: "chess",
       name: "Chess",
-      platform: "Chess.com | MichalBr13",
+      platform: "Chess.com",
+      username: "MichalBr13",
       ranks: [{ label: "732", icon: GR7 }],
       image: G7,
       settings: {},
@@ -518,9 +527,23 @@ export const Games = () => {
                         <p className="text-[15px] font-bold text-gray-300 group-hover:text-blue-400 transition-colors duration-300 truncate leading-snug">
                           {game.name}
                         </p>
-                        <p className="text-xs text-gray-400/80 truncate mt-0.5 leading-snug">
-                          {game.platform}
-                        </p>
+                        <div className="relative mt-0.5 text-xs text-gray-400/80 leading-snug overflow-hidden">
+                          <span className="sr-only">
+                            {game.platform} | {game.username}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="block truncate transition-all duration-700 ease-out group-hover:translate-x-2 group-hover:opacity-0 max-sm:hidden"
+                          >
+                            {game.platform}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 truncate opacity-0 -translate-x-2 transition-all duration-700 ease-out group-hover:translate-x-0 group-hover:opacity-100 max-sm:relative max-sm:block max-sm:translate-x-0 max-sm:opacity-100"
+                          >
+                            {game.username}
+                          </span>
+                        </div>
                       </div>
                       {/* Rank badges — all equal blue-400 style, with CSS tooltip */}
                       <div className="relative shrink-0 hidden sm:flex items-center gap-2 flex-wrap justify-end">
