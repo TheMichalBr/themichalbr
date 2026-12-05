@@ -36,22 +36,43 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
 
     const translateY = isSmallScreen ? 15 : 30;
     const threshold = isSmallScreen ? 0.05 : 0.1;
+    let revealTimeout: number | undefined;
+    let revealFrame: number | undefined;
+    let willChangeTimeout: number | undefined;
 
     el.style.opacity = "0";
     el.style.transform = `translateY(${translateY}px)`;
     el.style.transition = `opacity ${duration}ms ease-out ${delay}ms, transform ${duration}ms ease-out ${delay}ms`;
-    el.style.willChange = "opacity, transform";
 
     const reveal = () => {
       el.style.opacity = "1";
       el.style.transform = "translateY(0)";
+      willChangeTimeout = window.setTimeout(() => {
+        el.style.willChange = "";
+        willChangeTimeout = undefined;
+      }, duration + delay);
     };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setTimeout(() => {
-            requestAnimationFrame(reveal);
+          if (revealTimeout !== undefined) {
+            window.clearTimeout(revealTimeout);
+          }
+          if (revealFrame !== undefined) {
+            window.cancelAnimationFrame(revealFrame);
+          }
+          if (willChangeTimeout !== undefined) {
+            window.clearTimeout(willChangeTimeout);
+          }
+
+          el.style.willChange = "opacity, transform";
+          revealTimeout = window.setTimeout(() => {
+            revealTimeout = undefined;
+            revealFrame = window.requestAnimationFrame(() => {
+              revealFrame = undefined;
+              reveal();
+            });
           }, 50);
 
           if (once) observer.unobserve(el);
@@ -64,7 +85,19 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (revealTimeout !== undefined) {
+        window.clearTimeout(revealTimeout);
+      }
+      if (revealFrame !== undefined) {
+        window.cancelAnimationFrame(revealFrame);
+      }
+      if (willChangeTimeout !== undefined) {
+        window.clearTimeout(willChangeTimeout);
+      }
+      el.style.willChange = "";
+    };
   }, [once, offset, duration, delay, isSmallScreen]);
 
   return <div ref={ref}>{children}</div>;
