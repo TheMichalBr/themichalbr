@@ -470,7 +470,6 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
   isActive,
   onSelect,
 }) {
-  const s = statusStyles[project.status] ?? statusStyles.completed;
   const thumb = (project as ProjectWithThumb).thumb ?? project.image;
 
   return (
@@ -479,19 +478,19 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
       role="tab"
       aria-selected={isActive}
       onClick={() => onSelect(index)}
-      className={`group relative flex min-w-48 shrink-0 snap-center cursor-pointer items-center gap-2.5 rounded-2xl border py-1.5 pr-3.5 pl-1.5 text-left transition-all duration-300 select-none lg:min-w-0 lg:snap-align-none lg:gap-3 lg:p-2 ${
+      className={`group relative flex min-w-48 shrink-0 snap-center cursor-pointer items-center gap-2.5 rounded-2xl border py-1.5 pr-3.5 pl-1.5 text-left transition-all duration-300 select-none lg:min-w-0 lg:snap-align-none lg:gap-3 lg:rounded-xl lg:px-4 lg:py-3.5 ${
         isActive
-          ? "border-blue-500/30 bg-blue-500/10"
-          : "border-transparent hover:border-white/10 hover:bg-white/4"
+          ? "border-blue-500/30 bg-blue-500/10 lg:border-blue-400/10 lg:bg-linear-to-r lg:from-blue-500/12 lg:to-transparent"
+          : "border-transparent hover:border-white/10 hover:bg-white/4 lg:hover:border-white/5 lg:hover:bg-white/3"
       }`}
     >
       <span
-        className={`absolute top-1/2 left-0 hidden h-6 w-0.5 -translate-y-1/2 rounded-full bg-blue-400 transition-opacity duration-300 lg:block ${
+        className={`absolute top-1/2 left-0 hidden h-7 w-0.5 -translate-y-1/2 rounded-full bg-blue-400 transition-opacity duration-300 lg:block ${
           isActive ? "opacity-100" : "opacity-0"
         }`}
       />
 
-      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 lg:h-12 lg:w-12">
+      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 lg:hidden">
         {thumb ? (
           <img
             src={thumb}
@@ -522,11 +521,15 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
       </div>
 
       <span
-        className={`ml-1 h-1.5 w-1.5 shrink-0 rounded-full lg:ml-0 ${s.dot} ${
-          isActive ? "opacity-100" : "opacity-50"
+        aria-hidden="true"
+        className={`hidden h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200 lg:flex ${
+          isActive
+            ? "bg-blue-400/10 text-blue-300"
+            : "text-zinc-600 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100"
         }`}
-        title={s.label}
-      />
+      >
+        <ArrowIcon dir="right" />
+      </span>
     </button>
   );
 });
@@ -718,12 +721,12 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* ---------- Project list (same height as the detail panel) ---------- */}
-        <div className={`${glass} relative min-w-0 p-2 lg:p-0`}>
+        <div className={`${glass} relative min-w-0 p-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden lg:p-0`}>
           <div
             ref={listRef}
             role="tablist"
             aria-label="Projects"
-            className="relative flex snap-x gap-1.5 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden lg:absolute lg:inset-2 lg:snap-none lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
+            className="relative flex snap-x gap-1.5 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden lg:relative lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-1 lg:overflow-x-hidden lg:overflow-y-auto lg:p-2"
           >
             {projects.map((project, index) => (
               <ProjectListItem
