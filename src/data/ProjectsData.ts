@@ -58,7 +58,7 @@ export const projectsData: Project[] = [
     order: 3,
     title: "Snake",
     version: "v1.0.4",
-    desc: "Classic Snake. Eat the food, grow the snake and try not to hit the walls or yourself.",
+    desc: "The classic Snake you already know. Eat the food, let the snake grow.. get the highest score possible, and try not to bump into the walls or your own tail.",
     tech: ["Game", "Windows", "Python"],
     image: p2,
     link: "https://github.com/TheMichalBr/snake_game/releases/latest",
