@@ -236,6 +236,49 @@ const StatCard: React.FC<StatCardProps> = ({ tone, icon, label, source, value })
 
 type ImageState = "loaded" | "error";
 
+const ProjectDescription: React.FC<{ text: string }> = ({ text }) => {
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const element = descriptionRef.current;
+    if (!element) return;
+
+    const measureOverflow = () => {
+      setIsOverflowing(element.scrollHeight > element.clientHeight + 1);
+    };
+
+    measureOverflow();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measureOverflow);
+      return () => window.removeEventListener("resize", measureOverflow);
+    }
+
+    const observer = new ResizeObserver(measureOverflow);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <div className="group/description relative min-h-14 max-w-2xl">
+      <p
+        ref={descriptionRef}
+        className="line-clamp-2 min-h-14 text-sm leading-7 text-zinc-400 select-none sm:text-base"
+      >
+        {text}
+      </p>
+      {isOverflowing && (
+        <p
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute inset-x-0 top-0 z-30 rounded-xl border border-white/10 bg-[#111114]/95 px-4 py-3 text-sm leading-7 text-zinc-300 opacity-0 shadow-xl backdrop-blur-xl transition-[opacity,visibility] duration-150 group-hover/description:visible group-hover/description:opacity-100"
+        >
+          {text}
+        </p>
+      )}
+    </div>
+  );
+};
+
 interface ProjectDetailProps {
   project: Project;
   active: boolean;
@@ -345,9 +388,7 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
           <h3 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-100 select-none sm:text-3xl">
             {project.title}
           </h3>
-          <p className="max-w-2xl text-sm leading-7 text-zinc-400 select-none sm:text-base">
-            {project.desc}
-          </p>
+          <ProjectDescription text={project.desc} />
 
           <div className="flex flex-wrap gap-2">
             {project.tech.map((tech, key) => (
@@ -755,7 +796,7 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
                   <circle cx="13" cy="13" r="1.25" />
                 </svg>
               </span>
-              <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-400">
+              <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-500">
                 PROJECTS
               </span>
             </div>
