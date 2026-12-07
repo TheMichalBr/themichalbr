@@ -722,6 +722,34 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* ---------- Project list (same height as the detail panel) ---------- */}
         <div className={`${glass} relative min-w-0 p-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden lg:p-0`}>
+          <div className="hidden shrink-0 items-center justify-between border-b border-white/6 px-5 py-4 lg:flex">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-blue-400/15 bg-blue-500/8 text-blue-300">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  className="h-3.5 w-3.5"
+                  fill="currentColor"
+                >
+                  <circle cx="3" cy="3" r="1.25" />
+                  <circle cx="8" cy="3" r="1.25" />
+                  <circle cx="13" cy="3" r="1.25" />
+                  <circle cx="3" cy="8" r="1.25" />
+                  <circle cx="8" cy="8" r="1.25" />
+                  <circle cx="13" cy="8" r="1.25" />
+                  <circle cx="3" cy="13" r="1.25" />
+                  <circle cx="8" cy="13" r="1.25" />
+                  <circle cx="13" cy="13" r="1.25" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-400">
+                PROJECTS
+              </span>
+            </div>
+            <span className="rounded-md border border-white/8 bg-white/3 px-2 py-1 font-mono text-[10px] tabular-nums text-zinc-500">
+              {String(projects.length).padStart(2, "0")}
+            </span>
+          </div>
           <div
             ref={listRef}
             role="tablist"
