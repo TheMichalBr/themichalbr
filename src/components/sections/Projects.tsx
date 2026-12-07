@@ -267,8 +267,8 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
   return (
     <div
       aria-hidden={!active}
-      className={`relative col-start-1 row-start-1 flex min-w-0 flex-col transition-[opacity,visibility] duration-500 ease-out ${
-        active ? "visible opacity-100" : "invisible opacity-0"
+      className={`relative col-start-1 row-start-1 flex min-w-0 flex-col ${
+        active ? "z-10" : "pointer-events-none z-0"
       }`}
     >
       {/* Ambient glow: the project's own colors bleed into the panel */}
@@ -279,12 +279,18 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
           aria-hidden="true"
           draggable="false"
           decoding="async"
-          className="pointer-events-none absolute inset-x-0 top-0 h-96 w-full scale-125 object-cover object-center opacity-30 blur-3xl saturate-150 select-none"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-96 w-full scale-125 object-cover object-center blur-3xl saturate-150 transition-opacity duration-500 select-none ${
+            active ? "opacity-30" : "opacity-0"
+          }`}
         />
       )}
 
       {/* Hero image: framed, full brightness */}
-      <div className="relative p-3 pb-0 sm:p-4 sm:pb-0">
+      <div
+        className={`relative p-3 pb-0 transition-opacity duration-500 ease-out sm:p-4 sm:pb-0 ${
+          active ? "opacity-100" : "opacity-0"
+        }`}
+      >
         <div className="relative h-56 overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.85)] sm:h-80">
           {project.image && !imageFailed ? (
             loadImage ? (
@@ -329,7 +335,12 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
       </div>
 
       {/* Body */}
-      <div className="@container relative flex flex-1 flex-col gap-6 px-5 pt-5 pb-5 sm:gap-8 sm:px-8 sm:pt-6 sm:pb-8">
+      <div
+        aria-hidden={!active}
+        className={`@container relative flex flex-1 flex-col gap-6 px-5 pt-5 pb-5 sm:gap-8 sm:px-8 sm:pt-6 sm:pb-8 ${
+          active ? "visible" : "invisible"
+        }`}
+      >
         <div className="space-y-4">
           <h3 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-100 select-none sm:text-3xl">
             {project.title}
@@ -419,31 +430,33 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
             ) : null}
           </div>
 
-          <a
-            href={project.link}
-            className={`group inline-flex w-full items-center justify-center gap-2.5 rounded-full py-2.5 pr-2.5 pl-5 @2xl:w-auto text-sm font-semibold transition-all duration-300 select-none ${
-              project.disabled
-                ? "cursor-not-allowed border border-zinc-800 bg-zinc-900 text-zinc-500"
-                : "border border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 hover:shadow-[0_0_20px_rgba(59,130,246,0.18)]"
-            }`}
-            style={project.disabled ? { pointerEvents: "none" } : {}}
-            tabIndex={project.disabled || !active ? -1 : 0}
-            aria-disabled={project.disabled}
-          >
-            <span>{project.linkLabel || "Open project"}</span>
-            <span
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform ${
+          {active && (
+            <a
+              href={project.link}
+              className={`group inline-flex w-full items-center justify-center gap-2.5 rounded-full py-2.5 pr-2.5 pl-5 @2xl:w-auto text-sm font-semibold transition-all duration-300 select-none ${
                 project.disabled
-                  ? "border-zinc-800 bg-zinc-900 text-zinc-500"
-                  : "border-blue-400/20 bg-zinc-950/60 text-blue-300 group-hover:translate-x-0.5"
+                  ? "cursor-not-allowed border border-zinc-800 bg-zinc-900 text-zinc-500"
+                  : "border border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 hover:shadow-[0_0_20px_rgba(59,130,246,0.18)]"
               }`}
+              style={project.disabled ? { pointerEvents: "none" } : {}}
+              tabIndex={project.disabled ? -1 : 0}
+              aria-disabled={project.disabled}
             >
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14" />
-                <path d="M13 5l7 7-7 7" />
-              </svg>
-            </span>
-          </a>
+              <span>{project.linkLabel || "Open project"}</span>
+              <span
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform ${
+                  project.disabled
+                    ? "border-zinc-800 bg-zinc-900 text-zinc-500"
+                    : "border-blue-400/20 bg-zinc-950/60 text-blue-300 group-hover:translate-x-0.5"
+                }`}
+              >
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="M13 5l7 7-7 7" />
+                </svg>
+              </span>
+            </a>
+          )}
         </div>
       </div>
     </div>
