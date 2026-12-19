@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useRef, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { RevealOnScroll } from "../RevealOnScroll";
 import { reviews, type Review } from "../../data/GamesData";
 
@@ -50,19 +50,11 @@ interface TagInfo {
 export const Games = () => {
   const [showSettings, setShowSettings] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [expandAll, setExpandAll] = useState(false);
-  const drawerRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);;
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toggleSettings = (gameId: string): void => {
-    setExpandAll(false);
     setShowSettings((prev) => (prev === gameId ? null : gameId));
   };
-
-  const toggleExpandAll = useCallback((): void => {
-    setShowSettings(null);
-    setExpandAll((p) => !p);
-  }, []);
 
   const handleCopy = (text: string, id: string): void => {
     if (copyTimer.current) clearTimeout(copyTimer.current);
@@ -163,7 +155,8 @@ export const Games = () => {
         Sensitivity: "0.82",
         Resolution: "2560 x 1440 - 16:9",
         Quality: "Mostly all set to Low with Bloom/MT/NR ON",
-        Other: "FPS counter - Enabled, Enemy highlight color - Red, Map rotate - On (1.16 | 0.72)",
+        Other:
+          "FPS counter - Enabled, Enemy highlight color - Red, Map rotate - On (1.16 | 0.72)",
       },
     },
     {
@@ -417,7 +410,7 @@ export const Games = () => {
 
             <div className="h-16"></div>
 
-            {/* ── Ranks header with game count badge + Expand All ── */}
+            {/* ── Ranks header with game count badge ── */}
             <div className="flex items-center gap-3 mb-5 select-none">
               <div className="flex-1 h-px bg-linear-to-r from-transparent via-white/10 to-transparent" />
               <span className="text-xs text-gray-600 uppercase tracking-widest font-semibold">
@@ -427,25 +420,6 @@ export const Games = () => {
                 {games.length}
               </span>
               <div className="flex-1 h-px bg-linear-to-r from-transparent via-white/10 to-transparent" />
-              <button
-                onClick={toggleExpandAll}
-                className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold px-3 py-1 rounded-full border border-white/6 bg-white/3 text-gray-500 hover:text-gray-300 hover:border-white/10 transition-colors duration-150 cursor-pointer"
-              >
-                {expandAll ? "Collapse All" : "Expand All"}
-                <svg
-                  className={`w-2.5 h-2.5 transition-transform duration-300 ${expandAll ? "rotate-180" : ""}`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={3}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </button>
             </div>
 
             {/* Ranks & Settings — full-width dashboard panel */}
@@ -453,9 +427,7 @@ export const Games = () => {
               {games.map((game, idx, arr) => {
                 const hasSettings =
                   game.settings && Object.keys(game.settings).length > 0;
-                const isOpen = expandAll
-                  ? hasSettings
-                  : showSettings === game.id;
+                const isOpen = showSettings === game.id;
                 const isLast = idx === arr.length - 1;
                 const settingEntries = Object.entries(game.settings);
                 return (
@@ -607,12 +579,7 @@ export const Games = () => {
                         style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                       >
                         <div className="overflow-hidden">
-                          <div
-                            ref={(el) => {
-                              drawerRefs.current[game.id] = el;
-                            }}
-                            className="border-t border-white/4 bg-black/30 px-6 pt-4 pb-3"
-                          >
+                          <div className="border-t border-white/4 bg-black/30 px-6 pt-4 pb-3">
                             {/* Rank badges — mobile only, shown inside drawer */}
                             {game.ranks.length > 0 && (
                               <div className="sm:hidden flex flex-wrap gap-1.5 mb-3 select-none">
@@ -630,8 +597,12 @@ export const Games = () => {
                                       loading="lazy"
                                       decoding="async"
                                       draggable={false}
-                                      onDragStart={(event) => event.preventDefault()}
-                                      onContextMenu={(event) => event.preventDefault()}
+                                      onDragStart={(event) =>
+                                        event.preventDefault()
+                                      }
+                                      onContextMenu={(event) =>
+                                        event.preventDefault()
+                                      }
                                     />
                                     <span className="text-[11px] font-semibold text-blue-400 whitespace-nowrap">
                                       {r.label}
