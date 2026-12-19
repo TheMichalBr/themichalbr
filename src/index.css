@@ -8,6 +8,14 @@ body {
   background: #0a0a0a;
   color: #f3f4f6;
   overflow-x: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @layer utilities {
