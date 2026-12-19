@@ -53,6 +53,97 @@ const ArrowIcon: React.FC<{ dir: "left" | "right" }> = ({ dir }) => (
   </svg>
 );
 
+type Platform = "windows" | "linux" | "macos" | "web" | "android" | "ios";
+
+const platformLabels: Record<Platform, string> = {
+  windows: "Windows",
+  linux: "Linux",
+  macos: "macOS",
+  web: "Web",
+  android: "Android",
+  ios: "iOS",
+};
+
+const PlatformIcon: React.FC<{ platform: Platform }> = ({ platform }) => {
+  const icon = (() => {
+    switch (platform) {
+      case "windows":
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3 5.2 10.7 4v7H3V5.2Zm9.3-1.4L21 2.5v8.5h-8.7V3.8ZM3 12.6h7.7v7L3 18.4v-5.8Zm9.3 0H21v8.5l-8.7-1.2v-7.3Z" />
+          </svg>
+        );
+      case "linux":
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <ellipse cx="12" cy="6.7" rx="5.2" ry="5.1" />
+            <path d="M7.8 10.2c-2.1 1.5-3.1 4.1-2.8 7.2.3 3.1 2.7 5 7 5s6.7-1.9 7-5c.3-3.1-.7-5.7-2.8-7.2-2.2-1.5-6.2-1.5-8.4 0Z" />
+            <path d="M7.7 12c-2.3 1.1-4 3.4-4.8 6.1-.6 2.1.1 3.7 1.7 4.1 1.8.4 3.2-.7 4-2.8.8-2.2.7-5.2-.9-7.4Z" />
+            <path d="M16.3 12c2.3 1.1 4 3.4 4.8 6.1.6 2.1-.1 3.7-1.7 4.1-1.8.4-3.2-.7-4-2.8-.8-2.2-.7-5.2.9-7.4Z" />
+            <path d="M2.1 19.3c1.8-.5 3.8-.1 5.4 1.2 1.2 1 2 2.4 2.1 3.7-2.1.7-5.1.3-7-.9-1.3-.8-1.5-2.3-.5-4Zm19.8 0c-1.8-.5-3.8-.1-5.4 1.2-1.2 1-2 2.4-2.1 3.7 2.1.7 5.1.3 7-.9 1.3-.8 1.5-2.3.5-4Z" />
+
+            <ellipse cx="9.7" cy="6.3" rx=".9" ry="1.2" fill="#18181b" />
+            <ellipse cx="14.3" cy="6.3" rx=".9" ry="1.2" fill="#18181b" />
+            <path d="M8.8 8.8c.8-.8 1.9-.6 3.2.7 1.3-1.3 2.4-1.5 3.2-.7-.4 1.5-1.5 2.4-3.2 2.4S9.2 10.3 8.8 8.8Z" fill="#18181b" />
+          </svg>
+        );
+      case "macos":
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.33.03-1.74-.79-3.23-.79-1.49 0-1.93.77-3.15.81-1.27.04-2.23-1.35-3.07-2.59-1.67-2.42-2.95-6.85-1.23-9.84.85-1.48 2.38-2.42 4.04-2.45 1.26-.02 2.45.85 3.23.85.78 0 2.24-1.05 3.78-.9.64.03 2.45.26 3.61 1.95-.09.06-2.15 1.25-2.13 3.73.02 2.97 2.61 3.96 2.64 3.97-.02.07-.41 1.4-1.44 2.79ZM13 3.5C13.73 2.67 14.94 2.03 15.94 2c.13 1.21-.35 2.42-1.07 3.28-.71.85-1.89 1.51-3.03 1.42-.14-1.16.34-2.35 1.16-3.2Z" />
+          </svg>
+        );
+      case "ios":
+        return (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="7" y="2" width="10" height="20" rx="2" />
+            <path d="M11 18h2" />
+          </svg>
+        );
+      case "web":
+        return (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+        );
+      case "android":
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <g transform="translate(0 4)">
+              <path d="M8.1 5.2 6.3 2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="m15.9 5.2 1.8-2.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M4 11.8C4 7.1 7.6 3.8 12 3.8s8 3.3 8 8H4Z" />
+              <circle cx="8.9" cy="8.7" r=".75" fill="#18181b" />
+              <circle cx="15.1" cy="8.7" r=".75" fill="#18181b" />
+            </g>
+          </svg>
+        );
+    }
+  })();
+
+  return (
+    <span
+      title={platformLabels[platform]}
+      aria-label={platformLabels[platform]}
+      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400"
+    >
+      {icon}
+    </span>
+  );
+};
+
+const PlatformIcons: React.FC<{ platforms?: Platform[] }> = ({ platforms }) => {
+  if (!platforms?.length) return null;
+  return (
+    <div className="flex items-center gap-1.5" aria-label="Supported platforms">
+      {platforms.map((platform) => (
+        <PlatformIcon key={platform} platform={platform} />
+      ))}
+    </div>
+  );
+};
+
 const NoPreview: React.FC<{ text: string }> = ({ text }) => (
   <div className="flex h-full w-full flex-col items-center justify-center bg-linear-to-br from-zinc-900 to-zinc-950 px-6 text-center">
     <svg
@@ -266,9 +357,12 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
           }`}
       >
         <div className="space-y-4">
-          <h3 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-100 select-none sm:text-3xl">
-            {project.title}
-          </h3>
+          <div className="flex w-full items-center justify-between gap-3">
+            <h3 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight text-zinc-100 select-none sm:text-3xl">
+              {project.title}
+            </h3>
+            <PlatformIcons platforms={project.platforms} />
+          </div>
           <ProjectDescription text={project.desc} />
 
           <div className="flex flex-wrap gap-2">
