@@ -13,6 +13,8 @@ export interface Project {
   desc: string;
   tech: string[];
   image: string | null;
+  imageWidth?: number;
+  imageHeight?: number;
   link: string;
   linkLabel: string;
   downloads: string | number | null;
@@ -31,6 +33,8 @@ export const projectsData: Project[] = [
     desc: "Probably everyone has heard of Tetris. So this is my version of Tetris with some interesting changes.",
     tech: ["Web Game", "Browser", "Godot"],
     image: p1,
+    imageWidth: 1600,
+    imageHeight: 1080,
     link: "https://themichalbr.github.io/mgames/Tetris.html",
     linkLabel: "PLAY ONLINE",
     downloads: null,
@@ -46,6 +50,8 @@ export const projectsData: Project[] = [
     desc: "Your library of your downloaded songs in one place. Create your own playlists and start listening now or just listen to any radio station.",
     tech: ["Application", "Android", "Kotlin"],
     image: p5,
+    imageWidth: 1200,
+    imageHeight: 675,
     link: "",
     linkLabel: "DOWNLOAD",
     downloads: null,
@@ -61,6 +67,8 @@ export const projectsData: Project[] = [
     desc: "The classic Snake you already know. Eat the food, let the snake grow.. get the highest score possible, and try not to bump into the walls or your own tail.",
     tech: ["Game", "Windows", "Python"],
     image: p2,
+    imageWidth: 1200,
+    imageHeight: 675,
     link: "https://github.com/TheMichalBr/snake_game/releases/latest",
     linkLabel: "DOWNLOAD",
     downloads: null,
@@ -75,6 +83,8 @@ export const projectsData: Project[] = [
     desc: "This mod adds a rocket launcher to the game. You know what to do with it. Be nice to your friends.",
     tech: ["Game Mod", "Minecraft", "Java", "Involved"],
     image: p3,
+    imageWidth: 1280,
+    imageHeight: 720,
     link: "https://modrinth.com/mod/nms-rocket-launcher-mod/",
     linkLabel: "DOWNLOAD",
     downloads: "modrinth",
@@ -89,6 +99,8 @@ export const projectsData: Project[] = [
     desc: "I have created several custom websites of various types, ranging from simple ones to more advanced.",
     tech: ["Website", "Browser", "HTML", "CSS", "JS", "React"],
     image: p4,
+    imageWidth: 1180,
+    imageHeight: 660,
     link: "#footer",
     linkLabel: "CONTACT ME",
     downloads: null,
@@ -134,6 +146,8 @@ export const projectsData: Project[] = [
     desc: "Your library of movies, series, and games. All stored in one place, well organized with many filters, and quick to access or manage.",
     tech: ["Application", "Windows", "Linux", "macOS", "Rust - Tauri"],
     image: p6,
+    imageWidth: 1200,
+    imageHeight: 675,
     link: "https://github.com/TheMichalBr/tracker/releases/latest",
     linkLabel: "DOWNLOAD",
     downloads: null,
