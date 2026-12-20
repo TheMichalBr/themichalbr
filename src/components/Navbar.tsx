@@ -1,3 +1,258 @@
+import React, { useEffect, useRef, useState } from "react";
+
+interface NavbarProps {
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+}
+
+const NAV_LINKS = [
+  { id: "aboutme", label: "About me" },
+  { id: "equipment", label: "Equipment" },
+  { id: "games", label: "Games" },
+  { id: "projects", label: "Projects" },
+] as const;
+
+export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
+  const [activeSection, setActiveSection] = useState<string>("");
+  const [scrolled, setScrolled] = useState<boolean>(false);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
+
+  const openScrollYRef = useRef<number>(0);
+
+  // Uložení pozice scrollu při otevření menu (pro auto-close při scrollování)
+  useEffect(() => {
+    if (menuOpen) {
+      openScrollYRef.current = window.scrollY;
+    }
+  }, [menuOpen]);
+
+  // Zavření při přechodu na desktop nebo stisknutí Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleResize = () => {
+      if (window.innerWidth >= 768) setMenuOpen(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen, setMenuOpen]);
+
+  // Optimalizovaný scroll listener + automatické zavření mobilního menu při scrollu
+  useEffect(() => {
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>("section[id]")
+    );
+    let ticking = false;
+
+    const updateOnScroll = () => {
+      const scrollY = window.scrollY;
+      const isScrolled = scrollY > 20;
+      setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev));
+
+      // Pokud je menu otevřené a uživatel odscrolluje o víc než 30px, zavře se
+      if (menuOpen && Math.abs(scrollY - openScrollYRef.current) > 30) {
+        setMenuOpen(false);
+      }
+
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(
+        docHeight > 0 ? Math.min(Math.max(scrollY / docHeight, 0), 1) : 0
+      );
+
+      let current = "";
+      for (const section of sections) {
+        if (scrollY >= section.offsetTop - 160) {
+          current = section.id;
+        }
+      }
+      setActiveSection((prev) => (prev !== current ? current : prev));
+
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateOnScroll);
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    updateOnScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [menuOpen, setMenuOpen]);
+
+  const isGlassActive = scrolled || menuOpen;
+
+  return (
+    <header className="fixed top-0 inset-x-0 z-40 flex justify-center pointer-events-none px-4">
+      <nav
+        aria-label="Primary navigation"
+        className={`pointer-events-auto relative overflow-hidden w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isGlassActive
+            ? "mt-3 max-w-4xl rounded-2xl bg-[#0d0d10]/65 backdrop-blur-2xl backdrop-saturate-180 border border-white/8 shadow-[0_14px_36px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.12)]"
+            : "mt-0 max-w-5xl rounded-none bg-transparent border border-transparent"
+        }`}
+      >
+        {/* Jemný horní odlesk */}
+        <div
+          className={`pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-white/20 to-transparent transition-opacity duration-500 ${
+            isGlassActive ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        {/* Velmi decentní spodní odlesk */}
+        <div
+          className={`pointer-events-none absolute inset-x-10 bottom-0 h-px bg-linear-to-r from-transparent via-white/[0.07] to-transparent transition-opacity duration-500 ${
+            isGlassActive ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        {/* Horní lišta (Logo + Desktop odkazy + Hamburger) */}
+        <div className="flex justify-between items-center h-16 px-4 sm:px-6">
+          {/* Logo – statické, čisté */}
+          <a
+            href="#home"
+            aria-label="Home"
+            onClick={() => setMenuOpen(false)}
+            className="text-3xl leading-none text-white/90 hover:text-white transition-colors duration-200 select-none"
+            style={{ fontFamily: "Bellibish, monospace" }}
+          >
+            M
+          </a>
+
+          {/* Desktop navigace */}
+          <div className="hidden md:flex items-center gap-7">
+            {NAV_LINKS.map(({ id, label }) => {
+              const isActive = activeSection === id;
+              return (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`group relative py-1.5 text-sm tracking-wide transition-colors duration-200 select-none ${
+                    isActive
+                      ? "text-white font-medium"
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[1.5px] rounded-full transition-opacity duration-200 ${
+                      isActive
+                        ? "bg-white/90 opacity-100"
+                        : "bg-white/40 opacity-0 group-hover:opacity-100"
+                    }`}
+                  />
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Mobilní hamburger */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label={menuOpen ? "Close mobile menu" : "Open mobile menu"}
+            aria-expanded={menuOpen}
+            className="relative w-8 h-8 md:hidden flex items-center justify-center rounded-lg hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer z-50 touch-manipulation focus:outline-none"
+          >
+            <div className="relative w-6 h-4">
+              <span
+                className={`block absolute left-0 h-0.5 w-6 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${
+                  menuOpen ? "top-2 rotate-45" : "top-0 rotate-0"
+                }`}
+              />
+              <span
+                className={`block absolute left-0 top-2 h-0.5 w-4 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${
+                  menuOpen ? "opacity-0 translate-x-2" : "opacity-100"
+                }`}
+              />
+              <span
+                className={`block absolute left-0 h-0.5 w-6 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${
+                  menuOpen ? "top-2 -rotate-45" : "top-4 rotate-0"
+                }`}
+              />
+            </div>
+          </button>
+        </div>
+
+        {/* Rozbalovací mobilní menu přímo z navbaru (CSS grid animace) */}
+        <div
+          className={`md:hidden grid transition-[grid-template-rows,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            menuOpen
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0 pointer-events-none"
+          }`}
+          aria-hidden={!menuOpen}
+        >
+          <div className="overflow-hidden">
+            <div className="mx-4 h-px bg-white/6" />
+            <ul className="flex flex-col items-center py-3 px-4">
+              {NAV_LINKS.map(({ id, label }, i) => {
+                const isActive = activeSection === id;
+                return (
+                  <li
+                    key={id}
+                    className={`w-full transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      menuOpen
+                        ? "opacity-100 translate-y-0"
+                        : "opacity-0 -translate-y-2"
+                    }`}
+                    style={{
+                      transitionDelay: menuOpen ? `${i * 40 + 40}ms` : "0ms",
+                    }}
+                  >
+                    <a
+                      href={`#${id}`}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={isActive ? "true" : undefined}
+                      tabIndex={menuOpen ? 0 : -1}
+                      className={`flex items-center justify-center w-full py-3.5 rounded-xl text-lg tracking-wide select-none touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${
+                        isActive
+                          ? "text-white font-medium bg-white/6"
+                          : "text-white/65 hover:text-white hover:bg-white/4 active:text-white active:bg-white/8"
+                      }`}
+                    >
+                      <span className="relative">
+                        {label}
+                        <span
+                          className={`pointer-events-none absolute left-0 right-0 -bottom-1 h-[1.5px] rounded-full bg-white/85 transition-opacity duration-200 ${
+                            isActive ? "opacity-100" : "opacity-0"
+                          }`}
+                        />
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        {/* Decentní spodní progress bar (GPU scaleX) */}
+        <div
+          className={`pointer-events-none absolute bottom-0 left-0 right-0 h-px bg-white/30 origin-left transition-opacity duration-300 ${
+            scrolled && !menuOpen ? "opacity-100" : "opacity-0"
+          }`}
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+      </nav>
+    </header>
+  );
+};
+
+
+/*
 import React from "react";
 import { useEffect, useState } from "react";
 
@@ -115,3 +370,4 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
     </nav>
   );
 };
+*/
