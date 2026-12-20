@@ -93,7 +93,7 @@ export const projectsData: Project[] = [
     id: "snake",
     order: 3,
     title: "Snake",
-    version: "v1.0.4",
+    version: "v2.0.3",
     desc: "The classic Snake you already know. Eat the food, let the snake grow.. get the highest score possible, and try not to bump into the walls or your own tail.",
     tech: ["Game", "Python"],
     platforms: ["windows"],
