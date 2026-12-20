@@ -6,8 +6,15 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { RevealOnScroll } from "../RevealOnScroll";
-import { Project, projectsData } from "../../data/ProjectsData";
+import {
+  platformIconMarkup,
+  platformLabels,
+  projectsData,
+  type Platform,
+  type Project,
+} from "../../data/ProjectsData";
 import { useGithubStats, type GithubData } from "../../service/projects/github";
 import { useModrinthDownloads } from "../../service/projects/modrinth";
 
@@ -53,83 +60,180 @@ const ArrowIcon: React.FC<{ dir: "left" | "right" }> = ({ dir }) => (
   </svg>
 );
 
-type Platform = "windows" | "linux" | "macos" | "web" | "android" | "ios";
+interface FloatingTooltipProps {
+  content: React.ReactNode;
+  children: (open: (next?: boolean) => void) => React.ReactNode;
+  className?: string;
+  wrap?: boolean;
+}
 
-const platformLabels: Record<Platform, string> = {
-  windows: "Windows",
-  linux: "Linux",
-  macos: "macOS",
-  web: "Web",
-  android: "Android",
-  ios: "iOS",
+const FloatingTooltip: React.FC<FloatingTooltipProps> = ({
+  content,
+  children,
+  className,
+  wrap = false,
+}) => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const openTimer = useRef<number | undefined>(undefined);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState({ left: 0, top: 0, below: false });
+
+  const isTouchDevice = () =>
+    typeof window !== "undefined" &&
+    (window.matchMedia("(hover: none)").matches ||
+      window.matchMedia("(pointer: coarse)").matches);
+
+  const setTooltipOpen = useCallback((next?: boolean) => {
+    setOpen((current) => (typeof next === "boolean" ? next : !current));
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const updatePosition = () => {
+      const wrapper = wrapperRef.current;
+      const tooltip = tooltipRef.current;
+      if (!wrapper || !tooltip) return;
+
+      const rect = wrapper.getBoundingClientRect();
+      const tooltipRect = tooltip.getBoundingClientRect();
+      const margin = 12;
+      const centeredLeft = rect.left + rect.width / 2;
+      const left = Math.min(
+        window.innerWidth - tooltipRect.width / 2 - margin,
+        Math.max(tooltipRect.width / 2 + margin, centeredLeft),
+      );
+      const shouldShowBelow = rect.top - tooltipRect.height - 8 < margin;
+      setPosition({
+        left,
+        top: shouldShowBelow ? rect.bottom + 8 : rect.top - 8,
+        below: shouldShowBelow,
+      });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, content]);
+
+  useEffect(() => {
+    if (!open || !isTouchDevice()) return;
+    const closeOnOutside = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, [open]);
+
+  useEffect(
+    () => () => {
+      if (openTimer.current !== undefined) {
+        window.clearTimeout(openTimer.current);
+      }
+      if (closeTimer.current !== undefined) {
+        window.clearTimeout(closeTimer.current);
+      }
+    },
+    [],
+  );
+
+  const cancelClose = () => {
+    if (closeTimer.current !== undefined) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+  };
+
+  const cancelOpen = () => {
+    if (openTimer.current !== undefined) {
+      window.clearTimeout(openTimer.current);
+      openTimer.current = undefined;
+    }
+  };
+
+  const scheduleClose = () => {
+    if (isTouchDevice()) return;
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpen(false), 120);
+  };
+
+  return (
+    <div
+      ref={wrapperRef}
+      className={className}
+      onMouseEnter={() => {
+        cancelClose();
+        cancelOpen();
+        if (!isTouchDevice()) {
+          openTimer.current = window.setTimeout(() => setOpen(true), 350);
+        }
+      }}
+      onMouseLeave={() => {
+        cancelOpen();
+        scheduleClose();
+      }}
+      onClick={(event) => {
+        if (!isTouchDevice()) return;
+        event.stopPropagation();
+        setTooltipOpen();
+      }}
+    >
+      {children(setTooltipOpen)}
+      {open &&
+        createPortal(
+          <div
+            ref={tooltipRef}
+            role="tooltip"
+            onMouseEnter={() => {
+              cancelClose();
+              cancelOpen();
+            }}
+            onMouseLeave={scheduleClose}
+            className={`fixed z-9999 border border-white/8 bg-[#18181b] px-2.25 py-0.75 text-[10px] font-semibold leading-4 text-gray-300 ${wrap
+                ? "w-max max-w-[min(22rem,calc(100vw-1.5rem))]"
+                : "whitespace-nowrap"
+              } rounded-md shadow-lg`}
+            style={{
+              left: position.left,
+              top: position.top,
+              transform: position.below
+                ? "translateX(-50%)"
+                : "translate(-50%, -100%)",
+            }}
+          >
+            {content}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
 };
 
 const PlatformIcon: React.FC<{ platform: Platform }> = ({ platform }) => {
-  const icon = (() => {
-    switch (platform) {
-      case "windows":
-        return (
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M3 5.2 10.7 4v7H3V5.2Zm9.3-1.4L21 2.5v8.5h-8.7V3.8ZM3 12.6h7.7v7L3 18.4v-5.8Zm9.3 0H21v8.5l-8.7-1.2v-7.3Z" />
-          </svg>
-        );
-      case "linux":
-        return (
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <ellipse cx="12" cy="6.7" rx="5.2" ry="5.1" />
-            <path d="M7.8 10.2c-2.1 1.5-3.1 4.1-2.8 7.2.3 3.1 2.7 5 7 5s6.7-1.9 7-5c.3-3.1-.7-5.7-2.8-7.2-2.2-1.5-6.2-1.5-8.4 0Z" />
-            <path d="M7.7 12c-2.3 1.1-4 3.4-4.8 6.1-.6 2.1.1 3.7 1.7 4.1 1.8.4 3.2-.7 4-2.8.8-2.2.7-5.2-.9-7.4Z" />
-            <path d="M16.3 12c2.3 1.1 4 3.4 4.8 6.1.6 2.1-.1 3.7-1.7 4.1-1.8.4-3.2-.7-4-2.8-.8-2.2-.7-5.2.9-7.4Z" />
-            <path d="M2.1 19.3c1.8-.5 3.8-.1 5.4 1.2 1.2 1 2 2.4 2.1 3.7-2.1.7-5.1.3-7-.9-1.3-.8-1.5-2.3-.5-4Zm19.8 0c-1.8-.5-3.8-.1-5.4 1.2-1.2 1-2 2.4-2.1 3.7 2.1.7 5.1.3 7-.9 1.3-.8 1.5-2.3.5-4Z" />
-
-            <ellipse cx="9.7" cy="6.3" rx=".9" ry="1.2" fill="#18181b" />
-            <ellipse cx="14.3" cy="6.3" rx=".9" ry="1.2" fill="#18181b" />
-            <path d="M8.8 8.8c.8-.8 1.9-.6 3.2.7 1.3-1.3 2.4-1.5 3.2-.7-.4 1.5-1.5 2.4-3.2 2.4S9.2 10.3 8.8 8.8Z" fill="#18181b" />
-          </svg>
-        );
-      case "macos":
-        return (
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.33.03-1.74-.79-3.23-.79-1.49 0-1.93.77-3.15.81-1.27.04-2.23-1.35-3.07-2.59-1.67-2.42-2.95-6.85-1.23-9.84.85-1.48 2.38-2.42 4.04-2.45 1.26-.02 2.45.85 3.23.85.78 0 2.24-1.05 3.78-.9.64.03 2.45.26 3.61 1.95-.09.06-2.15 1.25-2.13 3.73.02 2.97 2.61 3.96 2.64 3.97-.02.07-.41 1.4-1.44 2.79ZM13 3.5C13.73 2.67 14.94 2.03 15.94 2c.13 1.21-.35 2.42-1.07 3.28-.71.85-1.89 1.51-3.03 1.42-.14-1.16.34-2.35 1.16-3.2Z" />
-          </svg>
-        );
-      case "ios":
-        return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <rect x="7" y="2" width="10" height="20" rx="2" />
-            <path d="M11 18h2" />
-          </svg>
-        );
-      case "web":
-        return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-          </svg>
-        );
-      case "android":
-        return (
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <g transform="translate(0 4)">
-              <path d="M8.1 5.2 6.3 2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              <path d="m15.9 5.2 1.8-2.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              <path d="M4 11.8C4 7.1 7.6 3.8 12 3.8s8 3.3 8 8H4Z" />
-              <circle cx="8.9" cy="8.7" r=".75" fill="#18181b" />
-              <circle cx="15.1" cy="8.7" r=".75" fill="#18181b" />
-            </g>
-          </svg>
-        );
-    }
-  })();
-
   return (
-    <span
-      title={platformLabels[platform]}
-      aria-label={platformLabels[platform]}
-      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400"
-    >
-      {icon}
-    </span>
+    <FloatingTooltip content={platformLabels[platform]} className="shrink-0">
+      {() => (
+        <button
+          type="button"
+          aria-label={platformLabels[platform]}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/4 p-1.5 text-zinc-300 outline-none transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-400/70"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-full w-full"
+            aria-hidden="true"
+            focusable="false"
+            dangerouslySetInnerHTML={{ __html: platformIconMarkup[platform] }}
+          />
+        </button>
+      )}
+    </FloatingTooltip>
   );
 };
 
@@ -216,14 +320,20 @@ type ImageState = "loaded" | "error";
 
 const ProjectDescription: React.FC<{ text: string }> = ({ text }) => {
   const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const measurementRef = useRef<HTMLParagraphElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
   useEffect(() => {
-    const element = descriptionRef.current;
-    if (!element) return;
+    const measurement = measurementRef.current;
+    if (!measurement) return;
 
     const measureOverflow = () => {
-      setIsOverflowing(element.scrollHeight > element.clientHeight + 1);
+      const lineHeight =
+        Number.parseFloat(window.getComputedStyle(measurement).lineHeight) ||
+        28;
+      setIsOverflowing(
+        measurement.getBoundingClientRect().height > lineHeight * 2 + 1,
+      );
     };
 
     measureOverflow();
@@ -233,27 +343,41 @@ const ProjectDescription: React.FC<{ text: string }> = ({ text }) => {
     }
 
     const observer = new ResizeObserver(measureOverflow);
-    observer.observe(element);
+    observer.observe(measurement);
     return () => observer.disconnect();
   }, [text]);
 
-  return (
-    <div className="group/description relative min-h-14 max-w-2xl">
+  const description = (
+    <>
       <p
-        ref={descriptionRef}
-        className="line-clamp-2 min-h-14 text-sm leading-7 text-zinc-400 select-none sm:text-base"
+        ref={measurementRef}
+        aria-hidden="true"
+        className="invisible absolute inset-x-0 top-0 text-sm leading-7 text-zinc-400 select-none sm:text-base"
       >
         {text}
       </p>
-      {isOverflowing && (
-        <p
-          aria-hidden="true"
-          className="pointer-events-none invisible absolute inset-x-0 top-0 z-30 rounded-xl border border-white/10 bg-[#111114]/95 px-4 py-3 text-sm leading-7 text-zinc-300 opacity-0 shadow-xl backdrop-blur-xl transition-[opacity,visibility] duration-150 group-hover/description:visible group-hover/description:opacity-100"
-        >
-          {text}
-        </p>
-      )}
-    </div>
+      <p
+        ref={descriptionRef}
+        className={`line-clamp-2 min-h-14 text-sm leading-7 text-zinc-400 select-none sm:text-base ${isOverflowing ? "cursor-pointer" : ""
+          }`}
+      >
+        {text}
+      </p>
+    </>
+  );
+
+  if (!isOverflowing) {
+    return <div className="relative min-h-14 max-w-2xl">{description}</div>;
+  }
+
+  return (
+    <FloatingTooltip
+      content={text}
+      className="relative min-h-14 max-w-2xl"
+      wrap
+    >
+      {() => description}
+    </FloatingTooltip>
   );
 };
 
@@ -542,8 +666,6 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
 
 const ProjectDetail = memo(ProjectDetailBase);
 
-type ProjectWithThumb = Project & { thumb?: string | null };
-
 interface ProjectListItemProps {
   project: Project;
   index: number;
@@ -557,8 +679,6 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
   isActive,
   onSelect,
 }) {
-  const thumb = (project as ProjectWithThumb).thumb ?? project.image;
-
   return (
     <button
       type="button"
@@ -568,9 +688,9 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
       aria-selected={isActive}
       tabIndex={isActive ? 0 : -1}
       onClick={() => onSelect(index)}
-      className={`group relative flex min-w-48 shrink-0 snap-center cursor-pointer items-center gap-2.5 rounded-2xl border py-1.5 pr-3.5 pl-1.5 text-left transition-all duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0c] lg:min-w-0 lg:snap-align-none lg:gap-3 lg:rounded-xl lg:px-4 lg:py-3.5 ${isActive
-          ? "border-blue-500/30 bg-blue-500/10 lg:border-blue-400/10 lg:bg-linear-to-r lg:from-blue-500/12 lg:to-transparent"
-          : "border-transparent hover:border-white/10 hover:bg-white/4 lg:hover:border-white/5 lg:hover:bg-white/3"
+      className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-all duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0c] ${isActive
+          ? "border-blue-400/10 bg-linear-to-r from-blue-500/12 to-transparent"
+          : "border-transparent hover:border-white/5 hover:bg-white/3"
         }`}
     >
       <span
@@ -578,27 +698,7 @@ const ProjectListItem = memo<ProjectListItemProps>(function ProjectListItem({
           }`}
       />
 
-      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 lg:hidden">
-        {thumb ? (
-          <img
-            src={thumb}
-            alt=""
-            draggable="false"
-            loading="lazy"
-            decoding="async"
-            width={project.imageWidth}
-            height={project.imageHeight}
-            className={`h-full w-full object-cover object-center transition-opacity duration-300 ${isActive ? "opacity-100" : "opacity-60 group-hover:opacity-90"
-              }`}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-zinc-600">
-            {project.title.charAt(0).toUpperCase()}
-          </div>
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1 pr-2 lg:pr-0">
+      <div className="min-w-0 flex-1">
         <div
           className={`truncate text-sm font-medium transition-colors duration-300 ${isActive
               ? "text-zinc-100"
@@ -658,12 +758,97 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === "undefined" || !document.hidden,
   );
-
+  type NavigationPhase = "desktop" | "mobile" | "opening";
+  const [navigationPhase, setNavigationPhase] = useState<NavigationPhase>(() =>
+    typeof window === "undefined"
+      ? "mobile"
+      : window.matchMedia("(min-width: 1024px)").matches
+        ? "desktop"
+        : "mobile",
+  );
+  const [openingFromRight, setOpeningFromRight] = useState(false);
+  const navigationPhaseRef = useRef(navigationPhase);
+  const navigationTimer = useRef<number | undefined>(undefined);
+  const navigationFrame = useRef<number | undefined>(undefined);
+  const openingFrame = useRef<number | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const activeIndexRef = useRef(0);
   activeIndexRef.current = activeIndex;
+
+  useEffect(() => {
+    navigationPhaseRef.current = navigationPhase;
+  }, [navigationPhase]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => {
+      if (navigationTimer.current !== undefined) {
+        window.clearTimeout(navigationTimer.current);
+        navigationTimer.current = undefined;
+      }
+      if (navigationFrame.current !== undefined) {
+        window.cancelAnimationFrame(navigationFrame.current);
+        navigationFrame.current = undefined;
+      }
+      if (openingFrame.current !== undefined) {
+        window.cancelAnimationFrame(openingFrame.current);
+        openingFrame.current = undefined;
+      }
+
+      if (media.matches) {
+        if (navigationPhaseRef.current === "desktop") return;
+        const reducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        setOpeningFromRight(!reducedMotion);
+        setNavigationPhase("opening");
+        navigationPhaseRef.current = "opening";
+        if (!reducedMotion) {
+          navigationFrame.current = window.requestAnimationFrame(() => {
+            openingFrame.current = window.requestAnimationFrame(() => {
+              setOpeningFromRight(false);
+              navigationFrame.current = undefined;
+              openingFrame.current = undefined;
+            });
+          });
+        } else {
+          setOpeningFromRight(false);
+        }
+        navigationTimer.current = window.setTimeout(
+          () => {
+            setNavigationPhase("desktop");
+            navigationPhaseRef.current = "desktop";
+            setOpeningFromRight(false);
+            navigationTimer.current = undefined;
+          },
+          reducedMotion ? 1 : 700,
+        );
+        return;
+      }
+
+      if (navigationPhaseRef.current === "mobile") return;
+      setNavigationPhase("mobile");
+      navigationPhaseRef.current = "mobile";
+      setOpeningFromRight(false);
+    };
+
+    sync();
+    media.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      if (navigationTimer.current !== undefined) {
+        window.clearTimeout(navigationTimer.current);
+      }
+      if (navigationFrame.current !== undefined) {
+        window.cancelAnimationFrame(navigationFrame.current);
+      }
+      if (openingFrame.current !== undefined) {
+        window.cancelAnimationFrame(openingFrame.current);
+      }
+    };
+  }, []);
 
   const activeProject = projects[activeIndex] ?? projects[0];
   const activeImageState = activeProject
@@ -817,7 +1002,15 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
       : "Unavailable";
 
   return (
-    <div ref={rootRef} className="space-y-4">
+    <div ref={rootRef} className="relative space-y-4">
+      <style>{`
+        .projects-navigation-transition {
+          transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .projects-navigation-transition { transition-duration: 1ms; }
+        }
+      `}</style>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         Project {activeIndex + 1} of {projects.length}: {activeProject.title}
       </p>
@@ -827,9 +1020,30 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div
+        className="relative isolate grid gap-4 overflow-hidden"
+        style={{
+          gridTemplateColumns:
+            navigationPhase === "desktop" || navigationPhase === "opening"
+              ? "300px minmax(0, 1fr)"
+              : "minmax(0, 1fr)",
+        }}
+      >
         <div
-          className={`${glass} relative min-w-0 p-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden lg:p-0`}
+          className={`${glass} projects-navigation-transition ${navigationPhase === "desktop"
+              ? "relative col-start-1 row-start-1 z-0 h-full min-h-0 overflow-hidden p-0"
+              : navigationPhase === "opening"
+                ? "absolute top-0 left-0 z-0 h-full w-75 overflow-hidden p-0"
+                : "absolute top-0 left-0 invisible z-0 h-full w-75 overflow-hidden p-0"
+            }`}
+          style={{
+            transform:
+              navigationPhase === "opening"
+                ? `translateX(${openingFromRight ? "360px" : "0px"})`
+                : navigationPhase === "mobile"
+                  ? "translateX(360px)"
+                  : "translateX(0)",
+          }}
         >
           <div className="hidden shrink-0 border-b border-white/6 px-5 py-4 lg:block">
             <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-500">
@@ -880,7 +1094,16 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
           id="project-panel"
           role="tabpanel"
           aria-labelledby={`project-tab-${activeProject.id}`}
-          className={`${glass} relative min-w-0 touch-pan-y overflow-hidden`}
+          className={`${glass} relative z-10 col-start-1 row-start-1 min-w-0 touch-pan-y overflow-hidden ${navigationPhase === "desktop" || navigationPhase === "opening"
+              ? "lg:col-start-2"
+              : ""
+            }`}
+          style={{
+            gridColumn:
+              navigationPhase === "desktop" || navigationPhase === "opening"
+                ? "2"
+                : "1",
+          }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
