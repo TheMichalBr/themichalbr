@@ -18,9 +18,11 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
   const [scrollProgress, setScrollProgress] = useState<number>(0);
 
   const openScrollYRef = useRef<number>(0);
+  const menuOpenRef = useRef<boolean>(menuOpen);
 
-  // Uložení pozice scrollu při otevření menu (pro auto-close při scrollování)
+  // Udržení aktuální hodnoty menuOpen pro scroll listener bez jeho znovuzaregistrování
   useEffect(() => {
+    menuOpenRef.current = menuOpen;
     if (menuOpen) {
       openScrollYRef.current = window.scrollY;
     }
@@ -45,7 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
     };
   }, [menuOpen, setMenuOpen]);
 
-  // Optimalizovaný scroll listener + automatické zavření mobilního menu při scrollu
+  // Optimalizovaný scroll listener – registruje se jen jednou
   useEffect(() => {
     const sections = Array.from(
       document.querySelectorAll<HTMLElement>("section[id]")
@@ -57,8 +59,11 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
       const isScrolled = scrollY > 20;
       setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev));
 
-      // Pokud je menu otevřené a uživatel odscrolluje o víc než 30px, zavře se
-      if (menuOpen && Math.abs(scrollY - openScrollYRef.current) > 30) {
+      // Automatické zavření mobilního menu při scrollu o víc než 30px
+      if (
+        menuOpenRef.current &&
+        Math.abs(scrollY - openScrollYRef.current) > 30
+      ) {
         setMenuOpen(false);
       }
 
@@ -89,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
     window.addEventListener("scroll", onScroll, { passive: true });
     updateOnScroll();
     return () => window.removeEventListener("scroll", onScroll);
-  }, [menuOpen, setMenuOpen]);
+  }, [setMenuOpen]);
 
   const isGlassActive = scrolled || menuOpen;
 
@@ -206,7 +211,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
                     className={`w-full transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       menuOpen
                         ? "opacity-100 translate-y-0"
-                        : "opacity-0 -translate-y-2"
+                        : "opacity-0 -translate-y-2 pointer-events-none"
                     }`}
                     style={{
                       transitionDelay: menuOpen ? `${i * 40 + 40}ms` : "0ms",
