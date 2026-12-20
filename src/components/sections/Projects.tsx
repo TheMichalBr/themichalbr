@@ -1046,7 +1046,7 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
           }}
         >
           <div className="hidden shrink-0 border-b border-white/6 px-5 py-4 lg:block">
-            <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-500">
+            <span className="text-[11px] font-semibold tracking-[0.16em] text-zinc-600">
               PROJECTS
             </span>
           </div>
