@@ -273,6 +273,7 @@ interface StatCardProps {
   label: string;
   source: string;
   value: string;
+  unavailableTooltip?: string;
 }
 
 const StatCard: React.FC<StatCardProps> = ({
@@ -281,21 +282,25 @@ const StatCard: React.FC<StatCardProps> = ({
   label,
   source,
   value,
+  unavailableTooltip,
 }) => {
-  const iconWrap =
-    tone === "blue"
+  const unavailable = value === "Unavailable";
+  const iconWrap = unavailable
+    ? "border-red-400/25 bg-red-500/10 text-red-400"
+    : tone === "blue"
       ? "border-blue-400/25 bg-blue-500/10 text-blue-400"
       : tone === "emerald"
         ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
         : "border-white/10 bg-white/5 text-zinc-400";
-  const valueColor =
-    tone === "blue"
+  const valueColor = unavailable
+    ? "text-red-300"
+    : tone === "blue"
       ? "text-blue-300"
       : tone === "emerald"
         ? "text-emerald-300"
         : "text-zinc-300";
 
-  return (
+  const card = (
     <div className="flex items-center gap-3.5">
       <div
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${iconWrap}`}
@@ -314,6 +319,16 @@ const StatCard: React.FC<StatCardProps> = ({
       </div>
     </div>
   );
+
+  if (unavailable && unavailableTooltip) {
+    return (
+      <FloatingTooltip content={unavailableTooltip}>
+        {() => card}
+      </FloatingTooltip>
+    );
+  }
+
+  return card;
 };
 
 type ImageState = "loaded" | "error";
@@ -385,6 +400,7 @@ interface ProjectDetailProps {
   project: Project;
   active: boolean;
   downloadValue: string;
+  modrinthError: string | null;
   version: string;
   githubDownloads: string | null;
   imageState: ImageState | undefined;
@@ -397,6 +413,7 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
   project,
   active,
   downloadValue,
+  modrinthError,
   version,
   githubDownloads,
   imageState,
@@ -543,6 +560,11 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
                 label="Downloads"
                 source="from Modrinth"
                 value={downloadValue}
+                unavailableTooltip={
+                  modrinthError
+                    ? `Downloading statistics from Modrinth returned an error: ${modrinthError}!`
+                    : "Downloading statistics from Modrinth is currently unavailable!"
+                }
                 icon={
                   <svg
                     viewBox="0 0 24 24"
@@ -565,6 +587,7 @@ const ProjectDetailBase: React.FC<ProjectDetailProps> = ({
                 label="Downloads"
                 source="from GitHub"
                 value={githubDownloads}
+                unavailableTooltip="Downloading statistics from GitHub is currently unavailable!"
                 icon={
                   <svg
                     viewBox="0 0 24 24"
@@ -1014,12 +1037,6 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         Project {activeIndex + 1} of {projects.length}: {activeProject.title}
       </p>
-      {error && (
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 select-none">
-          ERROR: Failed to load download statistics! ({error})
-        </div>
-      )}
-
       <div
         className="relative isolate grid gap-4 overflow-hidden"
         style={{
@@ -1120,6 +1137,7 @@ const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
                   downloadValue={
                     project.downloads === "modrinth" ? downloadValue : ""
                   }
+                  modrinthError={error}
                   version={githubStats?.version ?? project.version}
                   githubDownloads={
                     isGithub
