@@ -172,19 +172,25 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={menuOpen ? "Close mobile menu" : "Open mobile menu"}
             aria-expanded={menuOpen}
-            className="relative w-8 h-8 md:hidden flex items-center justify-center rounded-lg hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer z-50 touch-manipulation focus:outline-none"
+            className="group relative w-8 h-8 md:hidden flex items-center justify-center rounded-lg hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer z-50 touch-manipulation focus:outline-none"
           >
             <div className="relative w-6 h-4">
               <span
-                className={`block absolute left-0 h-0.5 w-6 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "top-2 rotate-45" : "top-0 rotate-0"
+                className={`block absolute left-0 h-0.5 w-6 rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen
+                    ? "top-2 rotate-45 bg-white"
+                    : "top-0 rotate-0 bg-white/80 group-hover:bg-white"
                   }`}
               />
               <span
-                className={`block absolute left-0 top-2 h-0.5 w-4 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "opacity-0 translate-x-2" : "opacity-100"
+                className={`block absolute left-0 top-2 h-0.5 w-4 rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen
+                    ? "opacity-0 translate-x-2 bg-white"
+                    : "opacity-100 bg-white/80 group-hover:bg-white"
                   }`}
               />
               <span
-                className={`block absolute left-0 h-0.5 w-6 bg-white rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "top-2 -rotate-45" : "top-4 rotate-0"
+                className={`block absolute left-0 h-0.5 w-6 rounded-full transition-all duration-300 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen
+                    ? "top-2 -rotate-45 bg-white"
+                    : "top-4 rotate-0 bg-white/80 group-hover:bg-white"
                   }`}
               />
             </div>
