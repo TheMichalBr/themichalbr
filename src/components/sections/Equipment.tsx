@@ -166,8 +166,8 @@ const equipmentData = [
     name: "Windows 11",
     image: osI,
     specs: {
-      osVersion: "Professional (Pro)",
-      osBuild: "25H2",
+      osVersion: "Professional",
+      osBuild: "26H2",
     },
   },
   {
