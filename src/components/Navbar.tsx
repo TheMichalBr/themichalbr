@@ -151,8 +151,8 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             M
           </a>
 
-          {/* Desktop navigace */}
-          <div className="hidden md:flex items-center gap-7">
+          {/* Desktop navigace – čistá typografie + spotlight */}
+          <div className="group/nav hidden md:flex items-center gap-7">
             {NAV_LINKS.map(({ id, label }) => {
               const isActive = activeSection === id;
               return (
@@ -160,20 +160,13 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
                   key={id}
                   href={`#${id}`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`group relative py-1.5 text-sm tracking-wide transition-colors duration-200 select-none ${
+                  className={`relative py-2 text-sm tracking-wide transition-colors duration-200 select-none ${
                     isActive
                       ? "text-white font-medium"
-                      : "text-white/60 hover:text-white"
+                      : "text-white/50 group-hover/nav:text-white/30 hover:!text-white"
                   }`}
                 >
                   {label}
-                  <span
-                    className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[1.5px] rounded-full transition-opacity duration-200 ${
-                      isActive
-                        ? "bg-white/90 opacity-100"
-                        : "bg-white/40 opacity-0 group-hover:opacity-100"
-                    }`}
-                  />
                 </a>
               );
             })}
@@ -244,14 +237,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
                           : "text-white/65 hover:text-white hover:bg-white/4 active:text-white active:bg-white/8"
                       }`}
                     >
-                      <span className="relative">
-                        {label}
-                        <span
-                          className={`pointer-events-none absolute left-0 right-0 -bottom-1 h-[1.5px] rounded-full bg-white/85 transition-opacity duration-200 ${
-                            isActive ? "opacity-100" : "opacity-0"
-                          }`}
-                        />
-                      </span>
+                      {label}
                     </a>
                   </li>
                 );
