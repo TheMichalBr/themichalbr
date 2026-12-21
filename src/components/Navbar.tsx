@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             M
           </a>
 
-          {/* Desktop navigace – čistá typografie + spotlight */}
+          {/* Desktop navigace – čistá typografie + spotlight (bez poskakování) */}
           <div className="group/nav hidden md:flex items-center gap-7">
             {NAV_LINKS.map(({ id, label }) => {
               const isActive = activeSection === id;
@@ -160,10 +160,10 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
                   key={id}
                   href={`#${id}`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`relative py-2 text-sm tracking-wide transition-colors duration-200 select-none ${
+                  className={`relative py-2 text-sm font-medium tracking-wide transition-colors duration-200 select-none ${
                     isActive
-                      ? "text-white font-medium"
-                      : "text-white/50 group-hover/nav:text-white/30 hover:!text-white"
+                      ? "text-white"
+                      : "text-white/50 group-hover/nav:text-white/30 hover:text-white!"
                   }`}
                 >
                   {label}
@@ -231,9 +231,9 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
                       onClick={() => setMenuOpen(false)}
                       aria-current={isActive ? "true" : undefined}
                       tabIndex={menuOpen ? 0 : -1}
-                      className={`flex items-center justify-center w-full py-3.5 rounded-xl text-lg tracking-wide select-none touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${
+                      className={`flex items-center justify-center w-full py-3.5 rounded-xl text-lg font-medium tracking-wide select-none touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${
                         isActive
-                          ? "text-white font-medium bg-white/6"
+                          ? "text-white bg-white/6"
                           : "text-white/65 hover:text-white hover:bg-white/4 active:text-white active:bg-white/8"
                       }`}
                     >
