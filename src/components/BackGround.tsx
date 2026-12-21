@@ -43,7 +43,6 @@ float fbm(vec2 p) {
 }
 
 void main() {
-    // Zachování poměru stran, aby se vzor nedeformoval
     vec2 uv = (vUv - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) + 0.5;
     float t = uTime * uSpeed;
 
@@ -63,13 +62,14 @@ void main() {
     vec3 col = mix(uColor1, uColor2, m1);
     col = mix(col, uColor3, m2);
 
-    float shine = pow(clamp(1.0 - length(r), 0.0, 1.0), 3.0) * 0.22;
+    float shine = pow(clamp(1.0 - length(r), 0.0, 1.0), 3.0) * 0.16;
     col += shine * vec3(0.35, 0.55, 1.0);
 
     float vign = 1.0 - smoothstep(0.45, 1.05, length(vUv - 0.5) * 1.45);
-    col *= mix(0.5, 1.0, vign);
+    col *= mix(0.45, 0.9, vign);
 
-    // Symetrický dithering proti bandingu v tmavých tónech
+    col *= 0.8;
+
     float grain = (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.02;
     gl_FragColor = vec4(clamp(col + grain, 0.0, 1.0), 1.0);
 }`;
@@ -136,7 +136,6 @@ export default function LiquidBackground({
         speed,
     });
 
-    // Živý update barev a rychlosti bez restartu WebGL
     useEffect(() => {
         uniformsRef.current = {
             c1: colorVecs.c1,
@@ -212,7 +211,6 @@ export default function LiquidBackground({
                 pendingResize = false;
             }
 
-            // Omezení dt zabrání skoku animace po návratu na neaktivní záložku
             const dt = Math.min((now - last) / 1000, 0.1);
             last = now;
             time += dt * 0.1;
