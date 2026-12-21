@@ -120,3 +120,7 @@ export const Footer: React.FC = () => {
 };
 
 export default Footer;
+
+
+
+//nutné přidat counter na rychlost za jakou se to v ms s nacetlo, checkout github status proklik a status githubu treba s ikonkou zelenou oranzovou a cervenou like system status  v loadingu byly jeste procenta neni potreba / eta neni potreba / co se loadilo asi neni potreba / a jinak vsechno 
