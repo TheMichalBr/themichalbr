@@ -100,9 +100,17 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
 
   return (
     <header className="fixed top-0 inset-x-0 z-40 flex justify-center pointer-events-none px-4">
+      {/* Tmavý fade gradient shora dolů za navbarem */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed top-0 inset-x-0 h-28 bg-linear-to-b from-[#0d0d10]/90 via-[#0d0d10]/45 to-transparent transition-opacity duration-500 ${
+          isGlassActive ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
       <nav
         aria-label="Primary navigation"
-        className={`pointer-events-auto relative overflow-hidden w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`pointer-events-auto relative z-10 overflow-hidden w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isGlassActive
             ? "mt-3 max-w-4xl rounded-2xl bg-[#0d0d10]/65 backdrop-blur-2xl backdrop-saturate-180 border border-white/8 shadow-[0_14px_36px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.12)]"
             : "mt-0 max-w-5xl rounded-none bg-transparent border border-transparent"
