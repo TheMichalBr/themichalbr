@@ -1,23 +1,14 @@
 import React, { useEffect, useState, useRef } from "react";
 import BackGround from "./BackGround";
 
-const TOTAL_DURATION = 700;
-const GITHUB_STATUS_TIMEOUT = 5000;
+const PROGRESS_DURATION = 700;
+const FAKE_COMPLETION_DELAY = 50;
 
 const PROGRESS_PHASES = {
   phase1: { end: 0.2, targetProgress: 25 },
   phase2: { start: 0.2, end: 0.7, targetProgress: 50 },
   phase3: { start: 0.7, end: 1, targetProgress: 25 },
 };
-
-const LOADING_TASKS = [
-  "Initializing components..",
-  "Loading all assets..",
-  "Finalizing setup..",
-  "Entering page..",
-];
-
-type SystemStatus = "checking" | "operational" | "issues" | "unknown";
 
 interface LoadingScreenProps {
   onComplete?: () => void;
@@ -52,117 +43,69 @@ const calculateProgress = (normalizedTime: number): number => {
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const [fadeOut, setFadeOut] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [currentTask, setCurrentTask] = useState(LOADING_TASKS[0]);
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const [estimatedTime, setEstimatedTime] = useState(TOTAL_DURATION);
   const [isVisible, setIsVisible] = useState(true);
-  const [systemStatus, setSystemStatus] = useState<SystemStatus>("checking");
+  const [pageLoaded, setPageLoaded] = useState(false);
 
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
-  // Kontrola stavu GitHubu
   useEffect(() => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(
-      () => controller.abort(),
-      GITHUB_STATUS_TIMEOUT,
-    );
-
-    const checkGitHubStatus = async () => {
-      try {
-        const response = await fetch(
-          "https://www.githubstatus.com/api/v2/status.json",
-          { signal: controller.signal },
-        );
-        const data = await response.json();
-        setSystemStatus(
-          data?.status?.indicator === "none" ? "operational" : "issues",
-        );
-      } catch {
-        if (!controller.signal.aborted) {
-          setSystemStatus("unknown");
-        }
-      } finally {
-        clearTimeout(timeoutId);
-      }
+    const markPageLoaded = () => {
+      setPageLoaded(true);
     };
 
-    checkGitHubStatus();
-    return () => {
-      clearTimeout(timeoutId);
-      controller.abort();
-    };
+    if (document.readyState === "complete") {
+      markPageLoaded();
+      return;
+    }
+
+    window.addEventListener("load", markPageLoaded, { once: true });
+    return () => window.removeEventListener("load", markPageLoaded);
   }, []);
 
-  // Hlavní smyčka přes requestAnimationFrame
   useEffect(() => {
     const originalBodyOverflow = document.body.style.overflow;
     const originalHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
-    const startTime = performance.now();
     let rafId: number;
     let fadeTimeout: ReturnType<typeof setTimeout>;
     let completeTimeout: ReturnType<typeof setTimeout>;
-    let lastMeasurement: { progress: number; time: number } | undefined;
+    const startTime = performance.now();
+
+    const finish = () => {
+      setProgress(100);
+      fadeTimeout = setTimeout(() => {
+        setFadeOut(true);
+        completeTimeout = setTimeout(() => {
+          setIsVisible(false);
+          document.body.style.overflow = originalBodyOverflow;
+          document.documentElement.style.overflow = originalHtmlOverflow;
+          onCompleteRef.current?.();
+        }, 300);
+      }, FAKE_COMPLETION_DELAY);
+    };
+
+    if (pageLoaded) {
+      finish();
+      return () => {
+        cancelAnimationFrame(rafId);
+        clearTimeout(fadeTimeout);
+        clearTimeout(completeTimeout);
+        document.body.style.overflow = originalBodyOverflow;
+        document.documentElement.style.overflow = originalHtmlOverflow;
+      };
+    }
 
     const tick = (now: number) => {
       const elapsedMs = now - startTime;
-      const normalizedTime = Math.min(elapsedMs / TOTAL_DURATION, 1);
-      const newProgress = Math.min(
-        Math.max(calculateProgress(normalizedTime), 0),
-        100,
-      );
-
-      setElapsedTime(elapsedMs);
+      const normalizedTime = Math.min(elapsedMs / PROGRESS_DURATION, 1);
+      const newProgress = Math.min(calculateProgress(normalizedTime), 95);
       setProgress(newProgress);
-
-      if (newProgress > 5 && newProgress < 95) {
-        if (!lastMeasurement) {
-          lastMeasurement = { progress: newProgress, time: elapsedMs };
-        } else if (elapsedMs - lastMeasurement.time >= 300) {
-          const progressDiff = newProgress - lastMeasurement.progress;
-          const timeDiff = elapsedMs - lastMeasurement.time;
-          if (progressDiff > 0 && timeDiff > 0) {
-            const estimatedRemaining =
-              (100 - newProgress) / (progressDiff / timeDiff);
-            setEstimatedTime(
-              Math.max(
-                Math.min(elapsedMs + estimatedRemaining, 2000),
-                elapsedMs + 100,
-              ),
-            );
-          }
-          lastMeasurement = { progress: newProgress, time: elapsedMs };
-        }
-      }
-
-      const taskIndex = Math.min(
-        Math.floor((newProgress / 100) * LOADING_TASKS.length),
-        LOADING_TASKS.length - 1,
-      );
-      setCurrentTask(LOADING_TASKS[taskIndex]);
-
-      if (elapsedMs < TOTAL_DURATION) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setProgress(100);
-        setCurrentTask(LOADING_TASKS[LOADING_TASKS.length - 1]);
-
-        fadeTimeout = setTimeout(() => {
-          setFadeOut(true);
-          completeTimeout = setTimeout(() => {
-            setIsVisible(false);
-            document.body.style.overflow = originalBodyOverflow;
-            document.documentElement.style.overflow = originalHtmlOverflow;
-            onCompleteRef.current?.();
-          }, 300);
-        }, 100);
-      }
+      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
@@ -174,23 +117,16 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       document.body.style.overflow = originalBodyOverflow;
       document.documentElement.style.overflow = originalHtmlOverflow;
     };
-  }, []);
+  }, [pageLoaded]);
 
   if (!isVisible) return null;
-
-  const statusConfig = {
-    operational: { color: "bg-green-400", label: "Operational" },
-    issues: { color: "bg-red-400", label: "Issues Detected" },
-    unknown: { color: "bg-gray-400", label: "Unavailable" },
-    checking: { color: "bg-yellow-400", label: "Checking..." },
-  }[systemStatus];
 
   return (
     <div
       className={`
         fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950
-        transition-all duration-300 ease-out overflow-hidden
-        ${fadeOut ? "opacity-0 pointer-events-none scale-105" : "opacity-100 scale-100"}
+        overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+        ${fadeOut ? "pointer-events-none scale-[1.02] opacity-0" : "scale-100 opacity-100"}
       `}
       style={{ willChange: "opacity, transform" }}
     >
@@ -206,7 +142,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
         <div className="relative mb-6 w-full">
           <div className="relative h-3 w-full overflow-hidden rounded-full border border-gray-600/40 bg-gray-800/60 shadow-inner backdrop-blur-sm">
             <div
-              className="absolute left-0 top-0 h-full rounded-full bg-linear-to-r from-blue-400 via-cyan-400 to-blue-500 shadow-lg transition-[width] duration-75 ease-out"
+              className="absolute left-0 top-0 h-full rounded-full bg-linear-to-r from-blue-400 via-cyan-400 to-blue-500 shadow-lg transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{ width: `${progress}%`, willChange: "width" }}
             />
             <div className="animate-shimmer absolute inset-0 bg-linear-to-r from-transparent via-white to-transparent opacity-25" />
@@ -217,57 +153,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
           </div>
         </div>
 
-        <div className="mb-5 text-center">
-          <div className="min-h-6 text-base tracking-wide text-blue-200 transition-all duration-200 select-none">
-            {currentTask}
-          </div>
-        </div>
-
-        <div className="mb-4 text-center">
-          <div className="flex items-center justify-center space-x-8 text-sm text-gray-300">
-            <div className="flex items-center space-x-2">
-              <div className="animate-bounce-smooth h-1 w-1 rounded-full bg-blue-400" />
-              <span className="text-gray-400">Elapsed:</span>
-              <span className="text-blue-300 tabular-nums">
-                {elapsedTime.toFixed(0)}ms
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div
-                className="animate-bounce-smooth h-1 w-1 rounded-full bg-green-400"
-                style={{ animationDelay: "0.2s" }}
-              />
-              <span className="text-gray-400">ETA:</span>
-              <span className="text-green-300 tabular-nums">
-                {estimatedTime.toFixed(0)}ms
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-center text-xs tracking-wide text-gray-400 opacity-70 select-none">
-          <div className="mb-2 flex items-center justify-center space-x-2">
-            <div
-              className={`h-1.5 w-1.5 rounded-full animate-pulse ${statusConfig.color}`}
-            />
-            <span>System Status: {statusConfig.label}.</span>
-          </div>
-
-          <div>
-            Having issues?{" "}
-            <a
-              href="https://www.githubstatus.com/"
-              className="text-blue-400 transition-colors hover:text-blue-300"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Check GitHub status.
-            </a>
-          </div>
-        </div>
-        <span className="text-red-400 p-2 text-xs">
-            Warning: Current loading screen is under development!
-          </span>
       </div>
 
       <style>
