@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Tooltip from "@mui/material/Tooltip";
 import Zoom from "@mui/material/Zoom";
+import { Server } from "lucide-react";
 import { RevealOnScroll } from "../RevealOnScroll";
+import {
+    fetchGithubStatus,
+    type GithubStatus,
+} from "../../service/other/githubStatus";
 
 import Youtube from "/socials/S_1_YOUTUBE.svg";
 import Instagram from "/socials/S_2_INSTAGRAM.svg";
@@ -65,26 +70,135 @@ const SOCIAL_LINKS: SocialLink[] = [
 
 export const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
+    const [githubStatus, setGithubStatus] = useState<GithubStatus>({
+        level: "unknown",
+        label: "Checking...",
+    });
+    type LoadTimeState = number | "measuring" | "unavailable";
+    const [loadTimeState, setLoadTimeState] =
+        useState<LoadTimeState>("measuring");
+
+    useEffect(() => {
+        let isMounted = true;
+        let retryId: number | undefined;
+        let retryCount = 0;
+
+        fetchGithubStatus().then((status) => {
+            if (isMounted) setGithubStatus(status);
+        });
+
+        const measureLoadTime = () => {
+            const navigation = performance.getEntriesByType("navigation")[0] as
+                PerformanceNavigationTiming | undefined;
+
+            if (!navigation) {
+                if (isMounted && retryCount < 10) {
+                    retryCount += 1;
+                    retryId = window.setTimeout(measureLoadTime, 100);
+                } else if (isMounted) {
+                    setLoadTimeState("unavailable");
+                }
+                return;
+            }
+
+            const measuredTime =
+                navigation.loadEventEnd > 0
+                    ? navigation.loadEventEnd - navigation.startTime
+                    : navigation.domComplete > 0
+                        ? navigation.domComplete - navigation.startTime
+                        : navigation.duration > 0
+                            ? navigation.duration
+                            : null;
+
+            if (measuredTime !== null && measuredTime > 0) {
+                if (isMounted) setLoadTimeState(Math.max(1, Math.round(measuredTime)));
+                return;
+            }
+
+            if (isMounted && retryCount < 10) {
+                retryCount += 1;
+                retryId = window.setTimeout(measureLoadTime, 100);
+            } else if (isMounted) {
+                setLoadTimeState("unavailable");
+            }
+        };
+
+        const startMeasurement = () => requestAnimationFrame(measureLoadTime);
+        if (document.readyState === "complete") startMeasurement();
+        else window.addEventListener("load", startMeasurement, { once: true });
+
+        return () => {
+            isMounted = false;
+            window.removeEventListener("load", startMeasurement);
+            if (retryId !== undefined) window.clearTimeout(retryId);
+        };
+    }, []);
+
+    const formattedLoadTime =
+        loadTimeState === "measuring"
+            ? "Measuring..."
+            : loadTimeState === "unavailable"
+                ? "Unavailable"
+                : loadTimeState < 1000
+                    ? `${loadTimeState} ms`
+                    : `${(loadTimeState / 1000).toFixed(2)} s`;
+    const statusDotClasses = {
+        operational: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]",
+        issues: "bg-orange-500 shadow-[0_0_6px_rgba(249,115,22,0.8)]",
+        outage: "bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]",
+        unknown: "bg-gray-500",
+    }[githubStatus.level];
 
     return (
         <footer id="footer" className="relative w-full pb-9">
             <div className="mx-auto w-full max-w-7xl px-6 sm:px-8">
                 <RevealOnScroll>
                     <div className="flex w-full flex-col items-center justify-between gap-4 border-t border-white/10 py-6 md:flex-row">
-                        <p className="text-center text-sm font-normal text-gray-400">
-                            &copy; {currentYear}{" "}
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            <p className="text-center text-sm font-normal text-gray-400">
+                                &copy; {currentYear}{" "}
+                                <Tooltip
+                                    title="Created in React with ❤️ by MichalBr."
+                                    slots={{ transition: Zoom }}
+                                >
+                                    <span className="text-gray-300 transition-colors hover:text-white">
+                                        MichalBr
+                                    </span>
+                                </Tooltip>
+                                . All Rights Reserved.
+                            </p>
                             <Tooltip
-                                title="Created in React with ❤️ by MichalBr."
+                                title={
+                                    <div className="text-center">
+                                        <div>Page load: {formattedLoadTime}</div>
+                                        <div>GitHub: {githubStatus.label}</div>
+                                    </div>
+                                }
                                 slots={{ transition: Zoom }}
                             >
-                                <span className="text-gray-300 transition-colors hover:text-white">
-                                    MichalBr
-                                </span>
+                                <a
+                                    href="https://www.githubstatus.com/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Page load ${formattedLoadTime}. GitHub status: ${githubStatus.label}`}
+                                    className="relative inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs text-gray-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                >
+                                    <span className="relative">
+                                        <Server aria-hidden="true" className="h-4 w-4" />
+                                        <span
+                                            aria-hidden="true"
+                                            className={`absolute -right-0.5 -top-1.5 h-2 w-2 rounded-full ${statusDotClasses}`}
+                                        />
+                                    </span>
+                                    <span>{formattedLoadTime}</span>
+                                </a>
                             </Tooltip>
-                            . All Rights Reserved.
-                        </p>
+                        </div>
 
-                        <nav aria-label="Social networks" className="flex items-center gap-4">
+                        <nav
+                            aria-label="Social networks"
+                            className="flex items-center gap-4"
+                        >
                             {SOCIAL_LINKS.map(({ name, href, icon, glowClass, external }) => (
                                 <Tooltip
                                     key={name}
