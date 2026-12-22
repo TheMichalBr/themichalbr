@@ -1,3 +1,392 @@
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import BackGround from "./BackGround";
+
+const TOTAL_DURATION = 700;
+const GITHUB_STATUS_TIMEOUT = 5000;
+const STAR_CONFIG = {
+  MOBILE_COUNT: 80,
+  DESKTOP_COUNT: 120,
+};
+
+const PROGRESS_PHASES = {
+  phase1: { end: 0.2, targetProgress: 25 },
+  phase2: { start: 0.2, end: 0.7, targetProgress: 50 },
+  phase3: { start: 0.7, end: 1, targetProgress: 25 },
+};
+
+const LOADING_TASKS = [
+  "Initializing components..",
+  "Loading all assets..",
+  "Finalizing setup..",
+  "Entering page..",
+];
+
+type SystemStatus = "checking" | "operational" | "issues" | "unknown";
+
+interface Star {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+  opacity: number;
+  twinkleDelay: number;
+  twinkleDuration: number;
+}
+
+interface LoadingScreenProps {
+  onComplete?: () => void;
+}
+
+const calculateProgress = (normalizedTime: number): number => {
+  if (normalizedTime < PROGRESS_PHASES.phase1.end) {
+    return (
+      (normalizedTime / PROGRESS_PHASES.phase1.end) *
+      PROGRESS_PHASES.phase1.targetProgress
+    );
+  }
+  if (normalizedTime < PROGRESS_PHASES.phase2.end) {
+    const phaseProgress =
+      (normalizedTime - PROGRESS_PHASES.phase2.start) /
+      (PROGRESS_PHASES.phase2.end - PROGRESS_PHASES.phase2.start);
+    return (
+      PROGRESS_PHASES.phase1.targetProgress +
+      phaseProgress * PROGRESS_PHASES.phase2.targetProgress
+    );
+  }
+  const phaseProgress =
+    (normalizedTime - PROGRESS_PHASES.phase3.start) /
+    (PROGRESS_PHASES.phase3.end - PROGRESS_PHASES.phase3.start);
+  return (
+    PROGRESS_PHASES.phase1.targetProgress +
+    PROGRESS_PHASES.phase2.targetProgress +
+    phaseProgress * PROGRESS_PHASES.phase3.targetProgress
+  );
+};
+
+export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
+  const [fadeOut, setFadeOut] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentTask, setCurrentTask] = useState(LOADING_TASKS[0]);
+  const [stars, setStars] = useState<Star[]>([]);
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [estimatedTime, setEstimatedTime] = useState(TOTAL_DURATION / 1000);
+  const [isVisible, setIsVisible] = useState(true);
+  const [systemStatus, setSystemStatus] = useState<SystemStatus>("checking");
+
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  // Kontrola stavu GitHubu
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      GITHUB_STATUS_TIMEOUT,
+    );
+
+    const checkGitHubStatus = async () => {
+      try {
+        const response = await fetch(
+          "https://www.githubstatus.com/api/v2/status.json",
+          { signal: controller.signal },
+        );
+        const data = await response.json();
+        setSystemStatus(
+          data?.status?.indicator === "none" ? "operational" : "issues",
+        );
+      } catch {
+        if (!controller.signal.aborted) {
+          setSystemStatus("unknown");
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    };
+
+    checkGitHubStatus();
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, []);
+
+  // Generování hvězd s lehkým debounce na resize
+  const generateStars = useCallback((): Star[] => {
+    const starCount =
+      window.innerWidth < 768
+        ? STAR_CONFIG.MOBILE_COUNT
+        : STAR_CONFIG.DESKTOP_COUNT;
+    return Array.from({ length: starCount }, (_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: Math.random() * 2.5 + 1,
+      opacity: Math.random() * 0.7 + 0.3,
+      twinkleDelay: Math.random() * 2,
+      twinkleDuration: 1.5 + Math.random() * 1.5,
+    }));
+  }, []);
+
+  useEffect(() => {
+    setStars(generateStars());
+    let resizeTimeout: ReturnType<typeof setTimeout>;
+
+    const handleResize = () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => setStars(generateStars()), 150);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      clearTimeout(resizeTimeout);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [generateStars]);
+
+  // Hlavní smyčka přes requestAnimationFrame
+  useEffect(() => {
+    const originalBodyOverflow = document.body.style.overflow;
+    const originalHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    const startTime = performance.now();
+    let rafId: number;
+    let fadeTimeout: ReturnType<typeof setTimeout>;
+    let completeTimeout: ReturnType<typeof setTimeout>;
+    let lastMeasurement: { progress: number; time: number } | undefined;
+
+    const tick = (now: number) => {
+      const elapsedMs = now - startTime;
+      const elapsedSec = elapsedMs / 1000;
+      const normalizedTime = Math.min(elapsedMs / TOTAL_DURATION, 1);
+      const newProgress = Math.min(
+        Math.max(calculateProgress(normalizedTime), 0),
+        100,
+      );
+
+      setElapsedTime(elapsedSec);
+      setProgress(newProgress);
+
+      if (newProgress > 5 && newProgress < 95) {
+        if (!lastMeasurement) {
+          lastMeasurement = { progress: newProgress, time: elapsedSec };
+        } else if (elapsedSec - lastMeasurement.time >= 0.3) {
+          const progressDiff = newProgress - lastMeasurement.progress;
+          const timeDiff = elapsedSec - lastMeasurement.time;
+          if (progressDiff > 0 && timeDiff > 0) {
+            const estimatedRemaining =
+              (100 - newProgress) / (progressDiff / timeDiff);
+            setEstimatedTime(
+              Math.max(
+                Math.min(elapsedSec + estimatedRemaining, 2),
+                elapsedSec + 0.1,
+              ),
+            );
+          }
+          lastMeasurement = { progress: newProgress, time: elapsedSec };
+        }
+      }
+
+      const taskIndex = Math.min(
+        Math.floor((newProgress / 100) * LOADING_TASKS.length),
+        LOADING_TASKS.length - 1,
+      );
+      setCurrentTask(LOADING_TASKS[taskIndex]);
+
+      if (elapsedMs < TOTAL_DURATION) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setProgress(100);
+        setCurrentTask(LOADING_TASKS[LOADING_TASKS.length - 1]);
+
+        fadeTimeout = setTimeout(() => {
+          setFadeOut(true);
+          completeTimeout = setTimeout(() => {
+            setIsVisible(false);
+            document.body.style.overflow = originalBodyOverflow;
+            document.documentElement.style.overflow = originalHtmlOverflow;
+            onCompleteRef.current?.();
+          }, 300);
+        }, 100);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(fadeTimeout);
+      clearTimeout(completeTimeout);
+      document.body.style.overflow = originalBodyOverflow;
+      document.documentElement.style.overflow = originalHtmlOverflow;
+    };
+  }, []);
+
+  const StarField = useMemo(
+    () => (
+      <div className="absolute inset-0 z-1 pointer-events-none">
+        {stars.map((star) => (
+          <div
+            key={star.id}
+            className="absolute bg-white rounded-full animate-twinkle"
+            style={{
+              left: `${star.x}%`,
+              top: `${star.y}%`,
+              width: `${star.size}px`,
+              height: `${star.size}px`,
+              opacity: star.opacity,
+              animationDelay: `${star.twinkleDelay}s`,
+              animationDuration: `${star.twinkleDuration}s`,
+              willChange: "opacity, transform",
+            }}
+          />
+        ))}
+      </div>
+    ),
+    [stars],
+  );
+
+  if (!isVisible) return null;
+
+  const statusConfig = {
+    operational: { color: "bg-green-400", label: "Operational" },
+    issues: { color: "bg-red-400", label: "Issues Detected" },
+    unknown: { color: "bg-gray-400", label: "Unavailable" },
+    checking: { color: "bg-yellow-400", label: "Checking..." },
+  }[systemStatus];
+
+  return (
+    <div
+      className={`
+        fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950
+        transition-all duration-300 ease-out overflow-hidden
+        ${fadeOut ? "opacity-0 pointer-events-none scale-105" : "opacity-100 scale-100"}
+      `}
+      style={{ willChange: "opacity, transform" }}
+    >
+      <BackGround />
+      {StarField}
+
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center px-6">
+        <div className="mb-7 text-center text-6xl leading-tight tracking-tight select-none">
+          <span className="tracking-widest text-white drop-shadow-2xl">
+            Loading
+          </span>
+        </div>
+
+        <div className="relative mb-6 w-full">
+          <div className="relative h-3 w-full overflow-hidden rounded-full border border-gray-600/40 bg-gray-800/60 shadow-inner backdrop-blur-sm">
+            <div
+              className="absolute left-0 top-0 h-full rounded-full bg-linear-to-r from-blue-400 via-cyan-400 to-blue-500 shadow-lg transition-[width] duration-75 ease-out"
+              style={{ width: `${progress}%`, willChange: "width" }}
+            />
+            <div className="animate-shimmer absolute inset-0 bg-linear-to-r from-transparent via-white to-transparent opacity-25" />
+          </div>
+
+          <div className="absolute -top-7 right-0 text-sm tracking-wider text-blue-300 tabular-nums">
+            {Math.round(progress)}%
+          </div>
+        </div>
+
+        <div className="mb-5 text-center">
+          <div className="min-h-6 text-base tracking-wide text-blue-200 transition-all duration-200 select-none">
+            {currentTask}
+          </div>
+        </div>
+
+        <div className="mb-4 text-center">
+          <div className="flex items-center justify-center space-x-8 text-sm text-gray-300">
+            <div className="flex items-center space-x-2">
+              <div className="animate-bounce-smooth h-1 w-1 rounded-full bg-blue-400" />
+              <span className="text-gray-400">Elapsed:</span>
+              <span className="text-blue-300 tabular-nums">
+                {elapsedTime.toFixed(1)}s
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div
+                className="animate-bounce-smooth h-1 w-1 rounded-full bg-green-400"
+                style={{ animationDelay: "0.2s" }}
+              />
+              <span className="text-gray-400">ETA:</span>
+              <span className="text-green-300 tabular-nums">
+                {estimatedTime.toFixed(1)}s
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-center text-xs tracking-wide text-gray-400 opacity-70 select-none">
+          <div className="mb-2 flex items-center justify-center space-x-2">
+            <div
+              className={`h-1.5 w-1.5 rounded-full animate-pulse ${statusConfig.color}`}
+            />
+            <span>System Status: {statusConfig.label}. Warning: Current loading screen is under development!</span>
+          </div>
+
+          <div>
+            Having issues?{" "}
+            <a
+              href="https://www.githubstatus.com/"
+              className="text-blue-400 transition-colors hover:text-blue-300"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Check GitHub status.
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <style>
+        {`
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+
+          .animate-shimmer {
+            animation: shimmer 1.5s ease-in-out infinite;
+          }
+
+          @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+          }
+
+          .animate-twinkle {
+            animation: twinkle 2.2s ease-in-out infinite;
+          }
+
+          @keyframes bounce-smooth {
+            0%, 80%, 100% { transform: scale(0.9) translateY(0); opacity: 0.6; }
+            40% { transform: scale(1.1) translateY(-4px); opacity: 1; }
+          }
+
+          .animate-bounce-smooth {
+            animation: bounce-smooth 1.2s ease-in-out infinite;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .animate-twinkle,
+            .animate-shimmer,
+            .animate-bounce-smooth {
+              animation-duration: 0.01ms !important;
+              animation-iteration-count: 1 !important;
+            }
+          }
+        `}
+      </style>
+    </div>
+  );
+};
+
+
+/*  STARY POUZITI LOADINGU
+
 import React from "react";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import BackGround from "./BackGround";
@@ -500,6 +889,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 
 
 
+*/
 
 
 
@@ -513,8 +903,8 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 
 
 
-
-
+// video section a loading screen section wip s footerem taky ofc
+// sometimes kdyz se loadnu tak se mi ten elemnet nad kterym sem nezobrazi a musim jet nahoru a prejet pres nej..
 
 
 
@@ -547,407 +937,7 @@ Stabilnější onComplete přes useRef – aby se efekt neresetoval, pokud rodi�
 Vizuální doladění – progress bar je responzivní na mobilu (w-full max-w-96 px-6), hvězdy mají z-[1] aby se neschovávaly pod pozadím a <BackGround/> je bezpečně pod nimi.
 
 
+POUZIVA SE
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import BackGround from "./BackGround";
-
-const TOTAL_DURATION = 700;
-const GITHUB_STATUS_TIMEOUT = 5000;
-const STAR_CONFIG = {
-  MOBILE_COUNT: 80,
-  DESKTOP_COUNT: 120,
-};
-
-const PROGRESS_PHASES = {
-  phase1: { end: 0.2, targetProgress: 25 },
-  phase2: { start: 0.2, end: 0.7, targetProgress: 50 },
-  phase3: { start: 0.7, end: 1, targetProgress: 25 },
-};
-
-const LOADING_TASKS = [
-  "Initializing components..",
-  "Loading all assets..",
-  "Finalizing setup..",
-  "Entering page..",
-];
-
-type SystemStatus = "checking" | "operational" | "issues" | "unknown";
-
-interface Star {
-  id: number;
-  x: number;
-  y: number;
-  size: number;
-  opacity: number;
-  twinkleDelay: number;
-  twinkleDuration: number;
-}
-
-interface LoadingScreenProps {
-  onComplete?: () => void;
-}
-
-const calculateProgress = (normalizedTime: number): number => {
-  if (normalizedTime < PROGRESS_PHASES.phase1.end) {
-    return (
-      (normalizedTime / PROGRESS_PHASES.phase1.end) *
-      PROGRESS_PHASES.phase1.targetProgress
-    );
-  }
-  if (normalizedTime < PROGRESS_PHASES.phase2.end) {
-    const phaseProgress =
-      (normalizedTime - PROGRESS_PHASES.phase2.start) /
-      (PROGRESS_PHASES.phase2.end - PROGRESS_PHASES.phase2.start);
-    return (
-      PROGRESS_PHASES.phase1.targetProgress +
-      phaseProgress * PROGRESS_PHASES.phase2.targetProgress
-    );
-  }
-  const phaseProgress =
-    (normalizedTime - PROGRESS_PHASES.phase3.start) /
-    (PROGRESS_PHASES.phase3.end - PROGRESS_PHASES.phase3.start);
-  return (
-    PROGRESS_PHASES.phase1.targetProgress +
-    PROGRESS_PHASES.phase2.targetProgress +
-    phaseProgress * PROGRESS_PHASES.phase3.targetProgress
-  );
-};
-
-export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
-  const [fadeOut, setFadeOut] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [currentTask, setCurrentTask] = useState(LOADING_TASKS[0]);
-  const [stars, setStars] = useState<Star[]>([]);
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const [estimatedTime, setEstimatedTime] = useState(TOTAL_DURATION / 1000);
-  const [isVisible, setIsVisible] = useState(true);
-  const [systemStatus, setSystemStatus] = useState<SystemStatus>("checking");
-
-  const onCompleteRef = useRef(onComplete);
-  useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
-
-  // Kontrola stavu GitHubu
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(
-      () => controller.abort(),
-      GITHUB_STATUS_TIMEOUT,
-    );
-
-    const checkGitHubStatus = async () => {
-      try {
-        const response = await fetch(
-          "https://www.githubstatus.com/api/v2/status.json",
-          { signal: controller.signal },
-        );
-        const data = await response.json();
-        setSystemStatus(
-          data?.status?.indicator === "none" ? "operational" : "issues",
-        );
-      } catch {
-        if (!controller.signal.aborted) {
-          setSystemStatus("unknown");
-        }
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    };
-
-    checkGitHubStatus();
-    return () => {
-      clearTimeout(timeoutId);
-      controller.abort();
-    };
-  }, []);
-
-  // Generování hvězd s lehkým debounce na resize
-  const generateStars = useCallback((): Star[] => {
-    const starCount =
-      window.innerWidth < 768
-        ? STAR_CONFIG.MOBILE_COUNT
-        : STAR_CONFIG.DESKTOP_COUNT;
-    return Array.from({ length: starCount }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 2.5 + 1,
-      opacity: Math.random() * 0.7 + 0.3,
-      twinkleDelay: Math.random() * 2,
-      twinkleDuration: 1.5 + Math.random() * 1.5,
-    }));
-  }, []);
-
-  useEffect(() => {
-    setStars(generateStars());
-    let resizeTimeout: ReturnType<typeof setTimeout>;
-
-    const handleResize = () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(() => setStars(generateStars()), 150);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => {
-      clearTimeout(resizeTimeout);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [generateStars]);
-
-  // Hlavní smyčka přes requestAnimationFrame
-  useEffect(() => {
-    const originalBodyOverflow = document.body.style.overflow;
-    const originalHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-
-    const startTime = performance.now();
-    let rafId: number;
-    let fadeTimeout: ReturnType<typeof setTimeout>;
-    let completeTimeout: ReturnType<typeof setTimeout>;
-    let lastMeasurement: { progress: number; time: number } | undefined;
-
-    const tick = (now: number) => {
-      const elapsedMs = now - startTime;
-      const elapsedSec = elapsedMs / 1000;
-      const normalizedTime = Math.min(elapsedMs / TOTAL_DURATION, 1);
-      const newProgress = Math.min(
-        Math.max(calculateProgress(normalizedTime), 0),
-        100,
-      );
-
-      setElapsedTime(elapsedSec);
-      setProgress(newProgress);
-
-      if (newProgress > 5 && newProgress < 95) {
-        if (!lastMeasurement) {
-          lastMeasurement = { progress: newProgress, time: elapsedSec };
-        } else if (elapsedSec - lastMeasurement.time >= 0.3) {
-          const progressDiff = newProgress - lastMeasurement.progress;
-          const timeDiff = elapsedSec - lastMeasurement.time;
-          if (progressDiff > 0 && timeDiff > 0) {
-            const estimatedRemaining =
-              (100 - newProgress) / (progressDiff / timeDiff);
-            setEstimatedTime(
-              Math.max(
-                Math.min(elapsedSec + estimatedRemaining, 2),
-                elapsedSec + 0.1,
-              ),
-            );
-          }
-          lastMeasurement = { progress: newProgress, time: elapsedSec };
-        }
-      }
-
-      const taskIndex = Math.min(
-        Math.floor((newProgress / 100) * LOADING_TASKS.length),
-        LOADING_TASKS.length - 1,
-      );
-      setCurrentTask(LOADING_TASKS[taskIndex]);
-
-      if (elapsedMs < TOTAL_DURATION) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setProgress(100);
-        setCurrentTask(LOADING_TASKS[LOADING_TASKS.length - 1]);
-
-        fadeTimeout = setTimeout(() => {
-          setFadeOut(true);
-          completeTimeout = setTimeout(() => {
-            setIsVisible(false);
-            document.body.style.overflow = originalBodyOverflow;
-            document.documentElement.style.overflow = originalHtmlOverflow;
-            onCompleteRef.current?.();
-          }, 300);
-        }, 100);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      clearTimeout(fadeTimeout);
-      clearTimeout(completeTimeout);
-      document.body.style.overflow = originalBodyOverflow;
-      document.documentElement.style.overflow = originalHtmlOverflow;
-    };
-  }, []);
-
-  const StarField = useMemo(
-    () => (
-      <div className="absolute inset-0 z-[1] pointer-events-none">
-        {stars.map((star) => (
-          <div
-            key={star.id}
-            className="absolute bg-white rounded-full animate-twinkle"
-            style={{
-              left: `${star.x}%`,
-              top: `${star.y}%`,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              opacity: star.opacity,
-              animationDelay: `${star.twinkleDelay}s`,
-              animationDuration: `${star.twinkleDuration}s`,
-              willChange: "opacity, transform",
-            }}
-          />
-        ))}
-      </div>
-    ),
-    [stars],
-  );
-
-  if (!isVisible) return null;
-
-  const statusConfig = {
-    operational: { color: "bg-green-400", label: "Operational" },
-    issues: { color: "bg-red-400", label: "Issues Detected" },
-    unknown: { color: "bg-gray-400", label: "Unavailable" },
-    checking: { color: "bg-yellow-400", label: "Checking..." },
-  }[systemStatus];
-
-  return (
-    <div
-      className={`
-        fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950
-        transition-all duration-300 ease-out overflow-hidden
-        ${fadeOut ? "opacity-0 pointer-events-none scale-105" : "opacity-100 scale-100"}
-      `}
-      style={{ willChange: "opacity, transform" }}
-    >
-      <BackGround />
-      {StarField}
-
-      <div className="relative z-10 flex w-full max-w-md flex-col items-center px-6">
-        <div className="mb-7 text-center text-6xl leading-tight tracking-tight select-none">
-          <span className="tracking-widest text-white drop-shadow-2xl">
-            Loading
-          </span>
-        </div>
-
-        <div className="relative mb-6 w-full">
-          <div className="relative h-3 w-full overflow-hidden rounded-full border border-gray-600/40 bg-gray-800/60 shadow-inner backdrop-blur-sm">
-            <div
-              className="absolute left-0 top-0 h-full rounded-full bg-linear-to-r from-blue-400 via-cyan-400 to-blue-500 shadow-lg transition-[width] duration-75 ease-out"
-              style={{ width: `${progress}%`, willChange: "width" }}
-            />
-            <div className="animate-shimmer absolute inset-0 bg-linear-to-r from-transparent via-white to-transparent opacity-25" />
-          </div>
-
-          <div className="absolute -top-7 right-0 text-sm tracking-wider text-blue-300 tabular-nums">
-            {Math.round(progress)}%
-          </div>
-        </div>
-
-        <div className="mb-5 text-center">
-          <div className="min-h-6 text-base tracking-wide text-blue-200 transition-all duration-200 select-none">
-            {currentTask}
-          </div>
-        </div>
-
-        <div className="mb-4 text-center">
-          <div className="flex items-center justify-center space-x-8 text-sm text-gray-300">
-            <div className="flex items-center space-x-2">
-              <div className="animate-bounce-smooth h-1 w-1 rounded-full bg-blue-400" />
-              <span className="text-gray-400">Elapsed:</span>
-              <span className="text-blue-300 tabular-nums">
-                {elapsedTime.toFixed(1)}s
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div
-                className="animate-bounce-smooth h-1 w-1 rounded-full bg-green-400"
-                style={{ animationDelay: "0.2s" }}
-              />
-              <span className="text-gray-400">ETA:</span>
-              <span className="text-green-300 tabular-nums">
-                {estimatedTime.toFixed(1)}s
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-center text-xs tracking-wide text-gray-400 opacity-70 select-none">
-          <div className="mb-2 flex items-center justify-center space-x-2">
-            <div
-              className={`h-1.5 w-1.5 rounded-full animate-pulse ${statusConfig.color}`}
-            />
-            <span>System Status: {statusConfig.label}</span>
-          </div>
-
-          <div>
-            Having issues?{" "}
-            <a
-              href="https://www.githubstatus.com/"
-              className="text-blue-400 transition-colors hover:text-blue-300"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Check GitHub status.
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <style>
-        {`
-          @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-          }
-
-          .animate-shimmer {
-            animation: shimmer 1.5s ease-in-out infinite;
-          }
-
-          @keyframes twinkle {
-            0%, 100% { opacity: 0.3; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.1); }
-          }
-
-          .animate-twinkle {
-            animation: twinkle 2.2s ease-in-out infinite;
-          }
-
-          @keyframes bounce-smooth {
-            0%, 80%, 100% { transform: scale(0.9) translateY(0); opacity: 0.6; }
-            40% { transform: scale(1.1) translateY(-4px); opacity: 1; }
-          }
-
-          .animate-bounce-smooth {
-            animation: bounce-smooth 1.2s ease-in-out infinite;
-          }
-
-          @media (prefers-reduced-motion: reduce) {
-            .animate-twinkle,
-            .animate-shimmer,
-            .animate-bounce-smooth {
-              animation-duration: 0.01ms !important;
-              animation-iteration-count: 1 !important;
-            }
-          }
-        `}
-      </style>
-    </div>
-  );
-};
-
+ten kod nahore ted
 */
