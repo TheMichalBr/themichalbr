@@ -1,12 +1,8 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import BackGround from "./BackGround";
 
 const TOTAL_DURATION = 700;
 const GITHUB_STATUS_TIMEOUT = 5000;
-const STAR_CONFIG = {
-  MOBILE_COUNT: 80,
-  DESKTOP_COUNT: 120,
-};
 
 const PROGRESS_PHASES = {
   phase1: { end: 0.2, targetProgress: 25 },
@@ -22,16 +18,6 @@ const LOADING_TASKS = [
 ];
 
 type SystemStatus = "checking" | "operational" | "issues" | "unknown";
-
-interface Star {
-  id: number;
-  x: number;
-  y: number;
-  size: number;
-  opacity: number;
-  twinkleDelay: number;
-  twinkleDuration: number;
-}
 
 interface LoadingScreenProps {
   onComplete?: () => void;
@@ -67,9 +53,8 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const [fadeOut, setFadeOut] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTask, setCurrentTask] = useState(LOADING_TASKS[0]);
-  const [stars, setStars] = useState<Star[]>([]);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [estimatedTime, setEstimatedTime] = useState(TOTAL_DURATION / 1000);
+  const [estimatedTime, setEstimatedTime] = useState(TOTAL_DURATION);
   const [isVisible, setIsVisible] = useState(true);
   const [systemStatus, setSystemStatus] = useState<SystemStatus>("checking");
 
@@ -112,39 +97,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
     };
   }, []);
 
-  // Generování hvězd s lehkým debounce na resize
-  const generateStars = useCallback((): Star[] => {
-    const starCount =
-      window.innerWidth < 768
-        ? STAR_CONFIG.MOBILE_COUNT
-        : STAR_CONFIG.DESKTOP_COUNT;
-    return Array.from({ length: starCount }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 2.5 + 1,
-      opacity: Math.random() * 0.7 + 0.3,
-      twinkleDelay: Math.random() * 2,
-      twinkleDuration: 1.5 + Math.random() * 1.5,
-    }));
-  }, []);
-
-  useEffect(() => {
-    setStars(generateStars());
-    let resizeTimeout: ReturnType<typeof setTimeout>;
-
-    const handleResize = () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(() => setStars(generateStars()), 150);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => {
-      clearTimeout(resizeTimeout);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [generateStars]);
-
   // Hlavní smyčka přes requestAnimationFrame
   useEffect(() => {
     const originalBodyOverflow = document.body.style.overflow;
@@ -160,33 +112,32 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 
     const tick = (now: number) => {
       const elapsedMs = now - startTime;
-      const elapsedSec = elapsedMs / 1000;
       const normalizedTime = Math.min(elapsedMs / TOTAL_DURATION, 1);
       const newProgress = Math.min(
         Math.max(calculateProgress(normalizedTime), 0),
         100,
       );
 
-      setElapsedTime(elapsedSec);
+      setElapsedTime(elapsedMs);
       setProgress(newProgress);
 
       if (newProgress > 5 && newProgress < 95) {
         if (!lastMeasurement) {
-          lastMeasurement = { progress: newProgress, time: elapsedSec };
-        } else if (elapsedSec - lastMeasurement.time >= 0.3) {
+          lastMeasurement = { progress: newProgress, time: elapsedMs };
+        } else if (elapsedMs - lastMeasurement.time >= 300) {
           const progressDiff = newProgress - lastMeasurement.progress;
-          const timeDiff = elapsedSec - lastMeasurement.time;
+          const timeDiff = elapsedMs - lastMeasurement.time;
           if (progressDiff > 0 && timeDiff > 0) {
             const estimatedRemaining =
               (100 - newProgress) / (progressDiff / timeDiff);
             setEstimatedTime(
               Math.max(
-                Math.min(elapsedSec + estimatedRemaining, 2),
-                elapsedSec + 0.1,
+                Math.min(elapsedMs + estimatedRemaining, 2000),
+                elapsedMs + 100,
               ),
             );
           }
-          lastMeasurement = { progress: newProgress, time: elapsedSec };
+          lastMeasurement = { progress: newProgress, time: elapsedMs };
         }
       }
 
@@ -225,30 +176,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
     };
   }, []);
 
-  const StarField = useMemo(
-    () => (
-      <div className="absolute inset-0 z-1 pointer-events-none">
-        {stars.map((star) => (
-          <div
-            key={star.id}
-            className="absolute bg-white rounded-full animate-twinkle"
-            style={{
-              left: `${star.x}%`,
-              top: `${star.y}%`,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              opacity: star.opacity,
-              animationDelay: `${star.twinkleDelay}s`,
-              animationDuration: `${star.twinkleDuration}s`,
-              willChange: "opacity, transform",
-            }}
-          />
-        ))}
-      </div>
-    ),
-    [stars],
-  );
-
   if (!isVisible) return null;
 
   const statusConfig = {
@@ -268,7 +195,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       style={{ willChange: "opacity, transform" }}
     >
       <BackGround />
-      {StarField}
 
       <div className="relative z-10 flex w-full max-w-md flex-col items-center px-6">
         <div className="mb-7 text-center text-6xl leading-tight tracking-tight select-none">
@@ -303,7 +229,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
               <div className="animate-bounce-smooth h-1 w-1 rounded-full bg-blue-400" />
               <span className="text-gray-400">Elapsed:</span>
               <span className="text-blue-300 tabular-nums">
-                {elapsedTime.toFixed(1)}s
+                {elapsedTime.toFixed(0)}ms
               </span>
             </div>
             <div className="flex items-center space-x-2">
@@ -313,7 +239,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
               />
               <span className="text-gray-400">ETA:</span>
               <span className="text-green-300 tabular-nums">
-                {estimatedTime.toFixed(1)}s
+                {estimatedTime.toFixed(0)}ms
               </span>
             </div>
           </div>
@@ -355,15 +281,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
             animation: shimmer 1.5s ease-in-out infinite;
           }
 
-          @keyframes twinkle {
-            0%, 100% { opacity: 0.3; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.1); }
-          }
-
-          .animate-twinkle {
-            animation: twinkle 2.2s ease-in-out infinite;
-          }
-
           @keyframes bounce-smooth {
             0%, 80%, 100% { transform: scale(0.9) translateY(0); opacity: 0.6; }
             40% { transform: scale(1.1) translateY(-4px); opacity: 1; }
@@ -374,7 +291,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
           }
 
           @media (prefers-reduced-motion: reduce) {
-            .animate-twinkle,
             .animate-shimmer,
             .animate-bounce-smooth {
               animation-duration: 0.01ms !important;
@@ -388,7 +304,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 };
 
 
-/*  STARY POUZITI LOADINGU
+/*  ----------- STARY KOD ------------- NUTNÉ POZDEJI PROJET NEMAZAT!
 
 import React from "react";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -889,58 +805,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 };
 
 
-
-
-
 */
-
-
-
-
-
-
-
-
-
-
-
-
-
 // video section a loading screen section wip s footerem taky ofc
 // sometimes kdyz se loadnu tak se mi ten elemnet nad kterym sem nezobrazi a musim jet nahoru a prejet pres nej..
-
-
-
-
-
-
-
-
-
-
-
-/*
-
-
-
-
-Tady je vyčištěná a plynulejší verze tvého LoadingScreen. Zachoval jsem design, strukturu i chování, jen jsem opravil pár věcí, které zbytečně brzdily výkon nebo byly navíc:
-
-Co jsem vylepšil:
-requestAnimationFrame místo setInterval(..., 16) – synchronizuje progress bar i časovač přesně s obnovovací frekvencí monitoru, bez trhání.
-
-Oprava System Status textu – když fetch na GitHub selhal ("unknown"), UI pořád ukazovalo "Checking..." a žlutou tečku. Teď správně zobrazí "Unavailable".
-
-Debounce na resize u hvězd – aby se 120 hvězd nepřegenerovávalo při každém pixelu změny okna, ale až po krátké pauze.
-
-Smazán nepoužívaný CSS balast – odstranil jsem nebula-* a shooting-star-* keyframes, které se nikde nepoužívaly.
-
-Stabilnější onComplete přes useRef – aby se efekt neresetoval, pokud rodič předá novou anonymní funkci.
-
-Vizuální doladění – progress bar je responzivní na mobilu (w-full max-w-96 px-6), hvězdy mají z-[1] aby se neschovávaly pod pozadím a <BackGround/> je bezpečně pod nimi.
-
-
-POUZIVA SE
-
-ten kod nahore ted
-*/
