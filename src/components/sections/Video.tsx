@@ -131,38 +131,9 @@ const Video: React.FC<VideoProps> = ({ videoUrl }) => {
 export default Video;
 
 
+/* 
 
-/*
-
-
-
-
-
-
-
-Určitě ano. Komponenta už teď používá dobrý princip (tzv. lite YouTube embed – místo těžkého iframe načte nejdříve jen náhledový obrázek), ale je v ní několik míst, která se dají výrazně vylepšit z hlediska odolnosti, výkonu, čistoty kódu a Tailwindu.
-
-Hlavní věci k vylepšení
-Robustnější extrakce videoId: Současný regex si neporadí s YouTube Shorts ([youtube.com/shorts/](https://youtube.com/shorts/)...), embed/... nebo s URL, kde je ?t=... před v= či za ním v parametru youtu.be/ID?si=... (ve vašem regexu chybí ošetření otazníku ? u youtu.be).
-
-Fallback pro náhledový obrázek: Ne všechna videa (zvlášť starší nebo v nižším rozlišení) mají dostupný maxresdefault.jpg. Pokud neexistuje, YouTube vrátí šedou 120×90 placeholder fotku (nebo 404). Přidáním onError fallbacku na hqdefault.jpg tomu předejdete.
-
-Lepší práce se stavy (loading / error / AbortController): Při rychlé změně videoUrl může starý fetch přepsat data novějšího videa. AbortController tento race condition vyřeší. Navíc je dobré ošetřit stav, kdy API nevrátí nic nebo selže (teď zůstane viset "Loading...").
-
-Čistší Tailwind bez zbytečných triků:
-
-Místo h-0 a paddingTop: "56.25%" použijte moderní třídu aspect-video.
-
-Odstraňte manuální onMouseEnter / onMouseLeave manipulaci s DOM (classList.add("hovered")) – v Reactu se to dělá přes Tailwind třídy group a group-hover:....
-
-Tlačítku pro zavření a přehrání přidejte aria-label pro přístupnost (a11y).
-
-Bezpečnostní / API poznámka: Volat YouTube Data API přímo z frontendu pomocí VITE_YOUTUBE_API_KEY znamená, že klíč je viditelný v prohlížeči. Ujistěte se, že máte v Google Cloud Console nastavené omezení klíče na vaši doménu (HTTP referrer), nebo si data stahujte přes vlastní backend / proxy. Také zvažte použití youtube-nocookie.com pro lepší soukromí uživatelů.
-
-
-
-
-
+nove: nutne opravit
 
 
 
@@ -194,7 +165,7 @@ const getVideoId = (url: string): string | null => {
 const formatViews = (count: string): string => {
   const num = Number(count);
   if (Number.isNaN(num)) return "";
-  return `${new Intl.NumberFormat("cs-CZ").format(num)} zhlédnutí`;
+  return `${new Intl.NumberFormat("cs-CZ").format(num)} views`;
 };
 
 const Video: React.FC<VideoProps> = ({ videoUrl }) => {
