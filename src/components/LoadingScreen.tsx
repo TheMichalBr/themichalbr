@@ -324,7 +324,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
             <div
               className={`h-1.5 w-1.5 rounded-full animate-pulse ${statusConfig.color}`}
             />
-            <span>System Status: {statusConfig.label}. Warning: Current loading screen is under development!</span>
+            <span>System Status: {statusConfig.label}.</span>
           </div>
 
           <div>
@@ -339,6 +339,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
             </a>
           </div>
         </div>
+        <span className="text-red-400 p-2 text-xs">
+            Warning: Current loading screen is under development!
+          </span>
       </div>
 
       <style>
