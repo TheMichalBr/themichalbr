@@ -51,7 +51,7 @@ const useTypingEffect = (roles: string[], reducedMotion: boolean): string => {
 	return text;
 };
 
-export const Home = React.memo<React.FC>(() => {
+export const Home = React.memo(function Home() {
 	const [reducedMotion, setReducedMotion] = useState(false);
 	useEffect(() => {
 		const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -217,5 +217,3 @@ export const Home = React.memo<React.FC>(() => {
 		</section>
 	);
 });
-
-Home.displayName = "Home";
