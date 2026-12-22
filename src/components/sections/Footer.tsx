@@ -197,7 +197,7 @@ export const Footer: React.FC = () => {
 
                         <nav
                             aria-label="Social networks"
-                            className="flex items-center gap-4"
+                            className="flex items-center gap-3"
                         >
                             {SOCIAL_LINKS.map(({ name, href, icon, glowClass, external }) => (
                                 <Tooltip
@@ -213,7 +213,7 @@ export const Footer: React.FC = () => {
                                             target: "_blank",
                                             rel: "noopener noreferrer",
                                         })}
-                                        className="group rounded-md p-1 opacity-75 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-110 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-95"
+                                        className="group flex h-8 w-8 shrink-0 items-center justify-center rounded-md opacity-75 transition-opacity duration-300 ease-out hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                                     >
                                         <img
                                             src={icon}
@@ -221,7 +221,7 @@ export const Footer: React.FC = () => {
                                             width={24}
                                             height={24}
                                             loading="lazy"
-                                            className={`h-6 w-6 invert transition-all duration-300 ease-out ${glowClass}`}
+                                            className={`block h-6 w-6 shrink-0 invert transition-[filter] duration-300 ease-out ${glowClass}`}
                                         />
                                     </a>
                                 </Tooltip>
