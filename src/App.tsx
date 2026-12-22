@@ -9,7 +9,6 @@ import { Projects } from "./components/sections/Projects";
 import Footer from "./components/sections/Footer";
 
 import "./index.css";
-import "./App.scss";
 import "./assets/fonts/fonts.scss";
 
 const App: FC = () => {
