@@ -693,3 +693,4 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 */
 // video section a loading screen section wip s footerem taky ofc
 // sometimes kdyz se loadnu tak se mi ten elemnet nad kterym sem nezobrazi a musim jet nahoru a prejet pres nej..
+// jeste ten loading je fakt blbina bylo by fajn nejak vyresit to s tím laodingem treba ho kompletne oddelat
