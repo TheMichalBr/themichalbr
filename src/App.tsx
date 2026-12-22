@@ -1,4 +1,4 @@
-import { useState, FC } from "react";
+import { useState } from "react";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { Navbar } from "./components/Navbar";
 import { Home } from "./components/sections/Home";
@@ -11,7 +11,7 @@ import Footer from "./components/sections/Footer";
 import "./index.css";
 import "./assets/fonts/fonts.scss";
 
-const App: FC = () => {
+const App = () => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -31,6 +31,6 @@ const App: FC = () => {
       </div>
     </>
   );
-}
+};
 
 export default App;
